@@ -34,7 +34,7 @@ The assistant answers in the language of your last command. Type `help` (`ayuda`
 ## Install and run
 
 ```bash
-git clone <repository-url> alnitak
+git clone https://github.com/cr4ck3r-ssh/alnitak.git
 cd alnitak
 python -m pip install -e .
 alnitak                       # interactive

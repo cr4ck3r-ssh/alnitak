@@ -7,7 +7,7 @@ to get set up and what a good contribution looks like.
 ## Set up
 
 ```bash
-git clone https://github.com/OWNER/alnitak.git
+git clone https://github.com/cr4ck3r-ssh/alnitak.git
 cd alnitak
 python -m venv .venv
 # Windows: .venv\Scripts\activate     Linux/macOS: source .venv/bin/activate

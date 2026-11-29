@@ -74,5 +74,5 @@ Fixed and covered by regression tests in `tests/test_security.py`:
 - Web addresses are validated strictly; the search template can no longer read object attributes.
 - Data files are owner-only on Linux and macOS.
 
-[Unreleased]: https://github.com/OWNER/alnitak/compare/v0.6.0...HEAD
-[0.6.0]: https://github.com/OWNER/alnitak/releases/tag/v0.6.0
+[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/cr4ck3r-ssh/alnitak/releases/tag/v0.6.0
