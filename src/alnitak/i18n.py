@@ -167,6 +167,142 @@ M = {
         "es": "Silencio alternado.", "en": "Mute toggled.", "fr": "Sourdine basculée.",
         "pt": "Mudo alternado.", "de": "Stummschaltung umgeschaltet.",
     },
+    "help_more": {
+        "es": "Y también:\n"
+              "  busca <archivo>          buscar archivos (descargas, escritorio, documentos)\n"
+              "  abre el primero          abrir un resultado de la búsqueda\n"
+              "  busca en internet <algo> buscar en la web  |  abre ejemplo.com\n"
+              "  crea una carpeta <nombre> [en documentos]\n"
+              "  temporizador de 10 minutos  |  recuérdame en 1 hora llamar a Ana\n"
+              "  qué hora es  |  qué día es hoy  |  notas de ayer",
+        "en": "And also:\n"
+              "  find <file>              search files (downloads, desktop, documents)\n"
+              "  open the first one       open a search result\n"
+              "  search the web for <x>   web search  |  open example.com\n"
+              "  create a folder <name> [in documents]\n"
+              "  timer for 10 minutes  |  remind me in 1 hour to call Ana\n"
+              "  what time is it  |  what day is it  |  yesterday's notes",
+        "fr": "Et aussi :\n"
+              "  cherche <fichier>        chercher des fichiers (téléchargements, bureau, documents)\n"
+              "  ouvre le premier         ouvrir un résultat de la recherche\n"
+              "  cherche sur internet <x> recherche web  |  ouvre exemple.com\n"
+              "  crée un dossier <nom> [dans documents]\n"
+              "  minuteur de 10 minutes  |  rappelle-moi dans 1 heure d'appeler Ana\n"
+              "  quelle heure est-il  |  quelle date  |  notes d'hier",
+        "pt": "E também:\n"
+              "  procura <arquivo>        procurar arquivos (transferências, área de trabalho, "
+              "documentos)\n"
+              "  abre o primeiro          abrir um resultado da busca\n"
+              "  pesquisa na internet <x> pesquisa na web  |  abre exemplo.com\n"
+              "  cria uma pasta <nome> [em documentos]\n"
+              "  timer de 10 minutos  |  lembra-me em 1 hora de ligar para Ana\n"
+              "  que horas são  |  que dia é hoje  |  notas de ontem",
+        "de": "Außerdem:\n"
+              "  suche <Datei>            Dateien suchen (downloads, schreibtisch, dokumente)\n"
+              "  öffne das erste          ein Suchergebnis öffnen\n"
+              "  suche im internet <x>    Websuche  |  öffne beispiel.com\n"
+              "  erstelle einen ordner <Name> [in dokumente]\n"
+              "  timer auf 10 minuten  |  erinnere mich in 1 stunde Ana anzurufen\n"
+              "  wie spät ist es  |  welches datum  |  notizen von gestern",
+    },
+    "time_is": {
+        "es": "La hora es {time}.", "en": "It is {time}.", "fr": "Il est {time}.",
+        "pt": "A hora é {time}.", "de": "Es ist {time} Uhr.",
+    },
+    "date_is": {
+        "es": "Hoy es {date}.", "en": "Today is {date}.", "fr": "Nous sommes {date}.",
+        "pt": "Hoje é {date}.", "de": "Heute ist {date}.",
+    },
+    "find_none": {
+        "es": "No encontré archivos con '{query}'.", "en": "I found no files matching '{query}'.",
+        "fr": "Je n'ai trouvé aucun fichier pour '{query}'.",
+        "pt": "Não encontrei arquivos com '{query}'.",
+        "de": "Ich habe keine Dateien zu '{query}' gefunden.",
+    },
+    "find_header": {
+        "es": "Encontré {n} (los más recientes primero):",
+        "en": "Found {n} (newest first):",
+        "fr": "J'en ai trouvé {n} (les plus récents d'abord) :",
+        "pt": "Encontrei {n} (os mais recentes primeiro):",
+        "de": "{n} gefunden (neueste zuerst):",
+    },
+    "find_hint": {
+        "es": "Di 'abre el primero' (o el segundo, el tercero) para abrir uno.",
+        "en": "Say 'open the first one' (or second, third) to open one.",
+        "fr": "Dites 'ouvre le premier' (ou deuxième, troisième) pour en ouvrir un.",
+        "pt": "Diga 'abre o primeiro' (ou segundo, terceiro) para abrir um.",
+        "de": "Sage 'öffne das erste' (oder zweite, dritte), um eines zu öffnen.",
+    },
+    "no_results": {
+        "es": "No hay un resultado con ese número. Primero haz una búsqueda.",
+        "en": "There is no result with that number. Run a search first.",
+        "fr": "Aucun résultat avec ce numéro. Faites d'abord une recherche.",
+        "pt": "Não há resultado com esse número. Faça uma busca primeiro.",
+        "de": "Es gibt kein Ergebnis mit dieser Nummer. Suche zuerst etwas.",
+    },
+    "result_blocked": {
+        "es": "No abro programas ni scripts desde una búsqueda ({name}). Ábrelo tú si confías en él.",
+        "en": "I do not launch programs or scripts from a search ({name}). Open it yourself if you trust it.",
+        "fr": "Je n'ouvre pas de programmes ni de scripts depuis une recherche ({name}). Ouvrez-le vous-même si vous lui faites confiance.",
+        "pt": "Não abro programas nem scripts a partir de uma busca ({name}). Abra você mesmo se confiar nele.",
+        "de": "Ich starte keine Programme oder Skripte aus einer Suche ({name}). Öffne es selbst, wenn du ihm vertraust.",
+    },
+    "result_opened": {
+        "es": "Abriendo {name}.", "en": "Opening {name}.", "fr": "J'ouvre {name}.",
+        "pt": "Abrindo {name}.", "de": "Öffne {name}.",
+    },
+    "web_opened": {
+        "es": "Buscando '{query}' en la web.", "en": "Searching the web for '{query}'.",
+        "fr": "Recherche web de '{query}'.", "pt": "Pesquisando '{query}' na web.",
+        "de": "Suche im Web nach '{query}'.",
+    },
+    "url_opened": {
+        "es": "Abriendo {url}.", "en": "Opening {url}.", "fr": "J'ouvre {url}.",
+        "pt": "Abrindo {url}.", "de": "Öffne {url}.",
+    },
+    "folder_created": {
+        "es": "Carpeta creada: {path}", "en": "Folder created: {path}",
+        "fr": "Dossier créé : {path}", "pt": "Pasta criada: {path}",
+        "de": "Ordner erstellt: {path}",
+    },
+    "folder_exists": {
+        "es": "Esa carpeta ya existe: {path}", "en": "That folder already exists: {path}",
+        "fr": "Ce dossier existe déjà : {path}", "pt": "Essa pasta já existe: {path}",
+        "de": "Dieser Ordner existiert bereits: {path}",
+    },
+    "folder_need_name": {
+        "es": "¿Cómo se llamará la carpeta?", "en": "What should the folder be called?",
+        "fr": "Comment s'appellera le dossier ?", "pt": "Qual será o nome da pasta?",
+        "de": "Wie soll der Ordner heißen?",
+    },
+    "timer_set": {
+        "es": "Listo, te aviso en {when}.", "en": "Done, I will let you know in {when}.",
+        "fr": "C'est noté, je vous préviens dans {when}.", "pt": "Pronto, aviso você em {when}.",
+        "de": "Okay, ich melde mich in {when}.",
+    },
+    "timer_set_msg": {
+        "es": "Listo, en {when} te recuerdo: {msg}", "en": "Done, in {when} I will remind you: {msg}",
+        "fr": "C'est noté, dans {when} je vous rappelle : {msg}",
+        "pt": "Pronto, em {when} lembro você: {msg}", "de": "Okay, in {when} erinnere ich dich: {msg}",
+    },
+    "timer_due": {
+        "es": "Se cumplió el tiempo.", "en": "Time is up.", "fr": "Le temps est écoulé.",
+        "pt": "O tempo acabou.", "de": "Die Zeit ist um.",
+    },
+    "reminder_due": {
+        "es": "Recordatorio: {msg}", "en": "Reminder: {msg}", "fr": "Rappel : {msg}",
+        "pt": "Lembrete: {msg}", "de": "Erinnerung: {msg}",
+    },
+    "timers_cancelled": {
+        "es": "Cancelé {n} temporizador(es).", "en": "Cancelled {n} timer(s).",
+        "fr": "{n} minuteur(s) annulé(s).", "pt": "Cancelei {n} timer(s).",
+        "de": "{n} Timer abgebrochen.",
+    },
+    "timers_none": {
+        "es": "No hay temporizadores activos.", "en": "There are no active timers.",
+        "fr": "Aucun minuteur actif.", "pt": "Não há timers ativos.",
+        "de": "Keine aktiven Timer.",
+    },
     "bye": {
         "es": "Hasta luego.", "en": "Goodbye.", "fr": "Au revoir.", "pt": "Até logo.",
         "de": "Tschüss.",
@@ -198,3 +334,53 @@ def system_lang() -> str:
     head = current.replace("-", "_").split("_")[0]
     lang = names.get(head, "en")
     return lang if lang in LANGS else "en"
+
+
+WEEKDAYS = {
+    "es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
+    "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+    "pt": ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira",
+           "sábado", "domingo"],
+    "de": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+}
+MONTHS = {
+    "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+           "septiembre", "octubre", "noviembre", "diciembre"],
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"],
+    "fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+           "septembre", "octobre", "novembre", "décembre"],
+    "pt": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+           "setembro", "outubro", "novembro", "dezembro"],
+    "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+           "Oktober", "November", "Dezember"],
+}
+
+
+def format_date(when, lang: str) -> str:
+    day, month, year = when.day, MONTHS[lang][when.month - 1], when.year
+    weekday = WEEKDAYS[lang][when.weekday()]
+    if lang == "es":
+        return f"{weekday} {day} de {month} de {year}"
+    if lang == "fr":
+        return f"{weekday} {day} {month} {year}"
+    if lang == "pt":
+        return f"{weekday}, {day} de {month} de {year}"
+    if lang == "de":
+        return f"{weekday}, {day}. {month} {year}"
+    return f"{weekday}, {month} {day}, {year}"
+
+
+def format_time(when, lang: str) -> str:
+    if lang == "en":
+        return f"{when.hour % 12 or 12}:{when.minute:02d} {'AM' if when.hour < 12 else 'PM'}"
+    return f"{when.hour:02d}:{when.minute:02d}"
+
+
+def format_duration(seconds: int) -> str:
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    parts = [f"{hours} h" if hours else "", f"{minutes} min" if minutes else "",
+             f"{secs} s" if secs else ""]
+    return " ".join(p for p in parts if p)

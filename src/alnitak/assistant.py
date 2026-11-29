@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import re
+import threading
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import quote_plus
 
-from . import __version__, notes, organizer, platform_ops
+from . import __version__, finder, notes, organizer, platform_ops
 from .apps import resolve
 from .config import Config, home_dir
-from .i18n import YES, system_lang, t
+from .i18n import YES, format_date, format_duration, format_time, system_lang, t
 from .intents import LANGS, Intent, parse
 from .text import fold
+
+MAX_TIMER_SECONDS = 24 * 3600
+_BAD_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
 class ConsoleIO:
@@ -29,13 +35,16 @@ class ConsoleIO:
 
 
 class Assistant:
-    def __init__(self, cfg: Config, io, catalog=None, min_age: float = 120):
+    def __init__(self, cfg: Config, io, catalog=None, min_age: float = 120, clock=datetime.now):
         self.cfg = cfg
         self.io = io
         self.min_age = min_age
+        self.clock = clock
         self._catalog = catalog
         self._auto_lang = cfg.language not in LANGS
         self.lang = cfg.language if cfg.language in LANGS else system_lang()
+        self.last_results: list = []
+        self._timers: list = []
 
     @property
     def catalog(self) -> dict:
@@ -62,37 +71,58 @@ class Assistant:
             self.say("error", err=exc)
             return True
 
+    def close(self) -> None:
+        for timer in self._timers:
+            timer.cancel()
+        self._timers.clear()
+
     # ------------------------------------------------------------ dispatch
 
     def _dispatch(self, intent: Intent) -> bool:
-        name = intent.name
+        name, arg = intent.name, intent.arg
         if name == "exit":
             self.say("bye")
             return False
         if name == "help":
             self.say("help")
+            self.say("help_more")
         elif name == "open_app":
-            self._open_app(intent.arg)
+            self._open_app(arg)
         elif name == "open_folder":
-            folder = self._folder(intent.arg)
+            folder = self._folder(arg)
             platform_ops.open_path(folder)
             self.say("folder_opened", folder=folder.name or str(folder))
+        elif name == "open_url":
+            platform_ops.open_url(arg)
+            self.say("url_opened", url=arg)
+        elif name == "web_search":
+            url = self.cfg.search_url.format(q=quote_plus(arg))
+            platform_ops.open_url(url)
+            self.say("web_opened", query=arg)
+        elif name == "find":
+            self._find(arg)
+        elif name == "open_result":
+            self._open_result(int(arg))
         elif name == "organize":
-            self._organize(intent.arg)
+            self._organize(arg)
+        elif name == "make_folder":
+            self._make_folder(arg)
         elif name == "undo":
             restored = organizer.undo(self._log_path)
             self.say("undo_done", n=restored) if restored else self.say("undo_none")
         elif name == "note_add":
-            notes.add(self.cfg.notes_path, intent.arg)
+            notes.add(self.cfg.notes_path, arg)
             self.say("note_saved")
         elif name == "notes_read":
-            lines = notes.today(self.cfg.notes_path)
-            if not lines:
-                self.say("notes_none")
-            else:
-                self.say("notes_header", date=datetime.now().strftime("%Y-%m-%d"))
-                for line in lines:
-                    self.io.say(line)
+            self._read_notes(yesterday=arg == "yesterday")
+        elif name == "timer":
+            self._timer(arg)
+        elif name == "cancel_timers":
+            self._cancel_timers()
+        elif name == "time":
+            self.say("time_is", time=format_time(self.clock(), self.lang))
+        elif name == "date":
+            self.say("date_is", date=format_date(self.clock(), self.lang))
         elif name in ("volume_up", "volume_down", "mute"):
             platform_ops.volume({"volume_up": "up", "volume_down": "down", "mute": "mute"}[name])
             self.say({"volume_up": "vol_up", "volume_down": "vol_down", "mute": "vol_mute"}[name])
@@ -119,6 +149,51 @@ class Assistant:
         platform_ops.launch(entry)
         self.say("app_opened", app=entry.name)
 
+    def _read_notes(self, yesterday: bool) -> None:
+        when = self.clock() - timedelta(days=1) if yesterday else self.clock()
+        lines = notes.today(self.cfg.notes_path, now=when)
+        if not lines:
+            self.say("notes_none")
+            return
+        self.say("notes_header", date=when.strftime("%Y-%m-%d"))
+        for line in lines:
+            self.io.say(line)
+
+    def _find(self, query: str) -> None:
+        roots = [self._folder(key) for key in ("downloads", "desktop", "documents")]
+        self.last_results = finder.search(roots, query)
+        if not self.last_results:
+            self.say("find_none", query=query)
+            return
+        self.say("find_header", n=len(self.last_results))
+        for number, path in enumerate(self.last_results, 1):
+            self.io.say(f"  {number}. {path.name}   ({path.parent})")
+        self.say("find_hint")
+
+    def _open_result(self, number: int) -> None:
+        if not 1 <= number <= len(self.last_results):
+            self.say("no_results")
+            return
+        path = self.last_results[number - 1]
+        if platform_ops.is_risky_file(path):
+            self.say("result_blocked", name=path.name)
+            return
+        platform_ops.open_path(path)
+        self.say("result_opened", name=path.name)
+
+    def _make_folder(self, arg: str) -> None:
+        key, _, raw_name = arg.partition("|")
+        name = _BAD_NAME_CHARS.sub("", raw_name).strip(" .")[:100]
+        if not name:
+            self.say("folder_need_name")
+            return
+        path = self._folder(key) / name
+        if path.exists():
+            self.say("folder_exists", path=path)
+            return
+        path.mkdir()
+        self.say("folder_created", path=path)
+
     def _organize(self, key: str) -> None:
         folder = self._folder(key)
         moves = organizer.plan(folder, min_age=self.min_age)
@@ -132,6 +207,35 @@ class Assistant:
             self.say("org_cancel")
             return
         self.say("org_done", n=organizer.apply(moves, self._log_path))
+
+    def _timer(self, arg: str) -> None:
+        seconds_text, _, message = arg.partition("|")
+        seconds = max(1, min(int(seconds_text), MAX_TIMER_SECONDS))
+        timer = threading.Timer(seconds, self._fire, args=(message,))
+        timer.daemon = True
+        timer.start()
+        self._timers.append(timer)
+        when = format_duration(seconds)
+        if message:
+            self.say("timer_set_msg", when=when, msg=message)
+        else:
+            self.say("timer_set", when=when)
+
+    def _fire(self, message: str) -> None:
+        try:
+            if message:
+                self.say("reminder_due", msg=message)
+            else:
+                self.say("timer_due")
+        except Exception:  # noqa: BLE001 - a notification must never crash the timer thread
+            pass
+
+    def _cancel_timers(self) -> None:
+        active = [timer for timer in self._timers if timer.is_alive()]
+        for timer in active:
+            timer.cancel()
+        self._timers.clear()
+        self.say("timers_cancelled", n=len(active)) if active else self.say("timers_none")
 
 
 def banner(lang: str) -> str:

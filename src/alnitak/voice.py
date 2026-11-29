@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import queue
 import re
+import sys
+import threading
+import time
 
 from .i18n import YES
 from .intents import LANGS
@@ -190,20 +193,42 @@ class Transcriber:
 
 
 class Speaker:
+    """Text to speech on one dedicated thread, so timers and replies never overlap or clash."""
+
     def __init__(self):
-        self._engine = None
+        self._queue = queue.Queue()
+        self._thread = None
 
     def say(self, text: str, lang: str) -> None:
-        if self._engine is None:
-            import pyttsx3
+        if self._thread is None:
+            self._thread = threading.Thread(target=self._worker, daemon=True)
+            self._thread.start()
+        self._queue.put((text, lang))
 
-            self._engine = pyttsx3.init()
-        voice = pick_voice(self._engine.getProperty("voices"), lang)
-        if voice is not None:
-            self._engine.setProperty("voice", voice.id)
-        self._engine.say(text)
-        self._engine.runAndWait()
+    def _worker(self) -> None:
+        engine = None
+        while True:
+            text, lang = self._queue.get()
+            try:
+                if engine is None:
+                    import pyttsx3
 
+                    engine = pyttsx3.init()
+                voice = pick_voice(engine.getProperty("voices"), lang)
+                if voice is not None:
+                    engine.setProperty("voice", voice.id)
+                engine.say(text)
+                engine.runAndWait()
+            except Exception as exc:  # noqa: BLE001 - speech is best effort
+                print(f"(speech error: {exc})", file=sys.stderr)
+            finally:
+                self._queue.task_done()
+
+    def drain(self, timeout: float = 20.0) -> None:
+        """Wait until everything queued has been spoken."""
+        deadline = time.monotonic() + timeout
+        while self._queue.unfinished_tasks and time.monotonic() < deadline:
+            time.sleep(0.05)
 
 class VoiceIO:
     """Same two methods as ``ConsoleIO`` (say, confirm), driven by voice."""
@@ -239,8 +264,14 @@ class VoiceIO:
             if spoken:
                 self.speaker.say(spoken, self._lang())
 
+    def drain(self) -> None:
+        drain = getattr(self.speaker, "drain", None)
+        if drain:
+            drain()
+
     def confirm(self, prompt: str) -> bool:
         self.say(prompt.strip())
+        self.drain()  # do not record our own voice
         print(f"(hold {self.talk.key_name} and answer yes or no)")
         answer = self.listen()
         if answer:
@@ -257,3 +288,5 @@ def run(assistant, io: VoiceIO) -> None:
         print(f"> {text}")
         if not assistant.handle(text):
             break
+    io.drain()
+    assistant.close()

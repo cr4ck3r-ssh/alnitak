@@ -2,7 +2,7 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.2, text and push-to-talk voice.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.3, text and push-to-talk voice.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
 
 Alnitak is the left star of Orion's Belt.
 
@@ -17,6 +17,15 @@ Alnitak is the left star of Orion's Belt.
 | `anota: comprar leche` / `note: buy milk` | Appends to today's Markdown note |
 | `mis notas` / `my notes` | Prints today's notes |
 | `sube el volumen`, `volume down`, `mute` | Changes the system volume |
+| `busca el archivo informe` / `find my tax return` | Lists matching files from Downloads, Desktop and Documents, newest first |
+| `abre el primero` / `open the second one` | Opens a result of the last search (programs and scripts are never launched this way) |
+| `busca en internet recetas` / `search the web for cats` / `abre github.com` | Web search or opens a site in your browser |
+| `crea una carpeta Fotos en documentos` | Creates a folder |
+| `temporizador de 10 minutos` / `recuérdame en 1 hora llamar a Ana` | Timer or reminder while Alnitak is running. `cancela los temporizadores` cancels them |
+| `qué hora es`, `qué día es hoy` | Local time and date |
+| `notas de ayer` / `yesterday's notes` | Reads the notes of the previous day |
+
+Phrases can be natural: `quiero abrir la calculadora`, `hey Alnitak, can you open Spotify for me`, `je voudrais ouvrir le navigateur`, `ich möchte den Rechner öffnen`. Questions that need information Alnitak does not have (for example the time in another city) are not answered with local data.
 
 The assistant answers in the language of your last command. Type `help` (`ayuda`, `aide`, `ajuda`, `hilfe`) for the list.
 
@@ -66,7 +75,8 @@ alnitak --list-mics
   "language": "auto",
   "apps": { "My Editor": "code --new-window" },
   "folders": { "downloads": "D:\\Downloads" },
-  "notes_dir": ""
+  "notes_dir": "",
+  "search_url": "https://www.google.com/search?q={q}"
 }
 ```
 
@@ -82,7 +92,7 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 
 ## Roadmap
 
-- v0.3: optional local LLM (Ollama) for sentences the rules do not understand, always-on wake word.
+- v0.4: optional local LLM (Ollama) for sentences the rules do not understand, always-on wake word.
 - Later: tray icon, plugins, installers.
 
 ## License

@@ -23,6 +23,7 @@ class Config:
     apps: dict = field(default_factory=dict)  # spoken name -> command line
     folders: dict = field(default_factory=dict)  # downloads/desktop/documents -> path
     notes_dir: str = ""
+    search_url: str = "https://www.google.com/search?q={q}"
 
     @property
     def notes_path(self) -> Path:
@@ -37,11 +38,13 @@ def load() -> Config:
         return Config()
     if not isinstance(data, dict):
         return Config()
+    defaults = Config()
     return Config(
-        language=str(data.get("language", "auto")),
+        language=str(data.get("language", defaults.language)),
         apps=dict(data.get("apps", {})),
         folders=dict(data.get("folders", {})),
         notes_dir=str(data.get("notes_dir", "")),
+        search_url=str(data.get("search_url", defaults.search_url)),
     )
 
 
@@ -53,5 +56,6 @@ def save(cfg: Config) -> None:
         "apps": cfg.apps,
         "folders": cfg.folders,
         "notes_dir": cfg.notes_dir,
+        "search_url": cfg.search_url,
     }
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -55,6 +55,22 @@ def user_folder(key: str) -> Path:
     return home / names[key]
 
 
+RISKY_EXTENSIONS = {".exe", ".msi", ".bat", ".cmd", ".com", ".scr", ".ps1", ".psm1", ".vbs",
+                    ".vbe", ".js", ".jse", ".wsf", ".jar", ".sh", ".command", ".app", ".appimage",
+                    ".pkg", ".dmg", ".deb", ".rpm", ".lnk", ".reg", ".dll", ".py", ".apk"}
+
+
+def is_risky_file(path: Path) -> bool:
+    """Programs and scripts are never launched through a search result."""
+    return path.suffix.lower() in RISKY_EXTENSIONS
+
+
+def open_url(url: str) -> None:
+    if not url.lower().startswith(("http://", "https://")):
+        raise ValueError("only http and https addresses can be opened")
+    webbrowser.open(url)
+
+
 def open_path(path: Path) -> None:
     if IS_WIN:
         os.startfile(str(path))  # type: ignore[attr-defined]
