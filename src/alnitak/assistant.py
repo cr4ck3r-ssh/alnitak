@@ -86,6 +86,7 @@ class Assistant:
         if name == "help":
             self.say("help")
             self.say("help_more")
+            self.say("help_more2")
         elif name == "open_app":
             self._open_app(arg)
         elif name == "open_folder":
@@ -123,6 +124,28 @@ class Assistant:
             self.say("time_is", time=format_time(self.clock(), self.lang))
         elif name == "date":
             self.say("date_is", date=format_date(self.clock(), self.lang))
+        elif name == "window":
+            self._window(arg)
+        elif name == "clip_read":
+            text = platform_ops.clipboard_get()
+            if text.strip():
+                shown = text if len(text) <= 1000 else text[:1000] + "..."
+                self.io.say(f"{t('clip_header', self.lang)}\n{shown}")
+            else:
+                self.say("clip_empty")
+        elif name == "clip_copy":
+            platform_ops.clipboard_set(arg[:10000])
+            self.say("clip_copied")
+        elif name == "clip_clear":
+            platform_ops.clipboard_set("")
+            self.say("clip_cleared")
+        elif name == "clip_note":
+            text = platform_ops.clipboard_get()
+            if text.strip():
+                notes.add(self.cfg.notes_path, text[:2000])
+                self.say("clip_noted")
+            else:
+                self.say("clip_empty")
         elif name in ("volume_up", "volume_down", "mute"):
             platform_ops.volume({"volume_up": "up", "volume_down": "down", "mute": "mute"}[name])
             self.say({"volume_up": "vol_up", "volume_down": "vol_down", "mute": "vol_mute"}[name])
@@ -193,6 +216,15 @@ class Assistant:
             return
         path.mkdir()
         self.say("folder_created", path=path)
+
+    def _window(self, action: str) -> None:
+        if action == "close":
+            title = platform_ops.active_window_title() or t("win_active", self.lang)
+            if not self.io.confirm(t("win_close_confirm", self.lang, title=title)):
+                self.say("cancelled")
+                return
+        platform_ops.window_action(action)
+        self.say(f"win_{action}")
 
     def _organize(self, key: str) -> None:
         folder = self._folder(key)

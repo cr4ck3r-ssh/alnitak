@@ -187,6 +187,83 @@ EXIT = ["salir", "adios", "hasta luego", "chao", "exit", "quit", "bye", "goodbye
         "auf wiedersehen"]
 HELP = ["ayuda", "help", "aide", "ajuda", "hilfe", "?"]
 
+WINDOW = {
+    "show_desktop": {
+        "es": ["muestra el escritorio", "mostrar el escritorio", "ver el escritorio",
+               "minimiza todo", "minimiza todas las ventanas"],
+        "en": ["show desktop", "show the desktop", "minimize all", "minimise all",
+               "minimize everything", "minimize all windows"],
+        "fr": ["affiche le bureau", "montre le bureau", "reduis tout",
+               "reduis toutes les fenetres"],
+        "pt": ["mostra a area de trabalho", "mostrar a area de trabalho", "minimiza tudo",
+               "minimiza todas as janelas"],
+        "de": ["zeige den desktop", "zeige den schreibtisch", "alles minimieren",
+               "alle fenster minimieren"],
+    },
+    "minimize": {
+        "es": ["minimiza la ventana", "minimiza esta ventana", "minimiza", "minimizar la ventana"],
+        "en": ["minimize the window", "minimize this window", "minimize window", "minimize",
+               "minimise"],
+        "fr": ["reduis la fenetre", "reduis cette fenetre", "reduis"],
+        "pt": ["minimiza a janela", "minimiza esta janela", "minimiza"],
+        "de": ["minimiere das fenster", "fenster minimieren", "minimiere"],
+    },
+    "maximize": {
+        "es": ["maximiza la ventana", "maximiza esta ventana", "maximiza", "maximizar la ventana"],
+        "en": ["maximize the window", "maximize this window", "maximize window", "maximize",
+               "maximise"],
+        "fr": ["agrandis la fenetre", "maximise la fenetre", "maximise"],
+        "pt": ["maximiza a janela", "maximiza esta janela", "maximiza"],
+        "de": ["maximiere das fenster", "fenster maximieren", "maximiere"],
+    },
+    "close": {
+        "es": ["cierra la ventana", "cierra esta ventana", "cierra la ventana activa"],
+        "en": ["close the window", "close this window", "close window", "close the active window"],
+        "fr": ["ferme la fenetre", "ferme cette fenetre"],
+        "pt": ["fecha a janela", "fecha esta janela"],
+        "de": ["schliese das fenster", "schliese dieses fenster"],
+    },
+    "switch": {
+        "es": ["cambia de ventana", "cambia de aplicacion", "siguiente ventana"],
+        "en": ["switch window", "switch windows", "next window", "switch app"],
+        "fr": ["change de fenetre", "fenetre suivante"],
+        "pt": ["muda de janela", "troca de janela", "proxima janela"],
+        "de": ["wechsle das fenster", "fenster wechseln", "nachstes fenster"],
+    },
+    "snap_left": {
+        "es": ["ventana a la izquierda", "pon la ventana a la izquierda",
+               "mueve la ventana a la izquierda"],
+        "en": ["snap left", "window left", "move window left", "snap the window to the left",
+               "put the window on the left"],
+        "fr": ["fenetre a gauche", "mets la fenetre a gauche"],
+        "pt": ["janela a esquerda", "poe a janela a esquerda"],
+        "de": ["fenster nach links", "fenster links"],
+    },
+    "snap_right": {
+        "es": ["ventana a la derecha", "pon la ventana a la derecha",
+               "mueve la ventana a la derecha"],
+        "en": ["snap right", "window right", "move window right", "snap the window to the right",
+               "put the window on the right"],
+        "fr": ["fenetre a droite", "mets la fenetre a droite"],
+        "pt": ["janela a direita", "poe a janela a direita"],
+        "de": ["fenster nach rechts", "fenster rechts"],
+    },
+}
+
+CLIP_WORDS = ["portapapeles", "clipboard", "presse papiers", "presse-papiers",
+              "area de transferencia", "zwischenablage", "prancheta"]
+CLIP_COPY = ["copia", "copiar", "copy", "copie", "copier", "kopiere", "kopieren"]
+CLIP_PREPS = ["al", "a la", "en el", "en la", "en", "to the", "to", "into the", "into",
+              "dans le", "dans la", "dans", "vers le", "para a", "para o", "para", "in die",
+              "in den", "in das", "in", "nach", "na", "no", "a"]
+ARTICLES = ["el", "la", "le", "les", "the", "o", "a", "die", "das", "den"]
+CLIP_CLEAR = ["limpia", "limpiar", "borra", "borrar", "vacia", "vaciar", "elimina", "clear",
+              "empty", "wipe", "erase", "vide", "vider", "efface", "effacer", "nettoie",
+              "limpa", "limpar", "apaga", "apagar", "leere", "leeren", "losche", "loschen"]
+CLIP_SAVE = ["guarda", "guardar", "salva", "salvar", "pega", "pegar", "save", "add", "paste",
+             "enregistre", "ajoute", "colle", "cole", "speichere", "speichern", "fuge"]
+NOTE_WORDS = ["nota", "notas", "note", "notes", "notiz", "notizen"]
+
 FOLDERS = {
     "downloads": ["descargas", "downloads", "download", "telechargements", "transferencias",
                   "baixados", "herunterladen"],
@@ -290,6 +367,21 @@ _AMOUNT_RE = re.compile(
     rf"\b(\d+(?:[.,]\d+)?|{_alt(NUMWORDS)})\s*({_alt(u for us in UNITS.values() for u in us)})\b")
 _HALF_RE = re.compile(rf"\b(?:{_alt(HALF_HOUR)})\b")
 _UNIT_SECONDS = {unit: secs for secs, units in UNITS.items() for unit in units}
+_WINDOW_RES = [
+    (action, re.compile(rf"^(?:{_alt(_flat(phrases))}){_TAIL}$"))
+    for action, phrases in WINDOW.items()
+]
+_CLIP_ALT = _alt(CLIP_WORDS)
+_CLIP_RE = re.compile(rf"\b(?:{_CLIP_ALT})\b")
+_CLIP_COPY_TO = re.compile(
+    rf"^(?:{_alt(CLIP_COPY)})\s+(.+?)\s+(?:{_alt(CLIP_PREPS)})\s+"
+    rf"(?:(?:{_alt(ARTICLES)})\s+)?(?:{_CLIP_ALT})$")
+_CLIP_COPY_COLON = re.compile(
+    rf"^(?:{_alt(CLIP_COPY)})\s+(?:(?:{_alt(CLIP_PREPS)})\s+)?(?:(?:{_alt(ARTICLES)})\s+)?"
+    rf"(?:{_CLIP_ALT})\s*:?\s*(.+)$")
+_CLIP_CLEAR_RE = re.compile(rf"\b(?:{_alt(CLIP_CLEAR)})\b")
+_CLIP_SAVE_RE = re.compile(rf"\b(?:{_alt(CLIP_SAVE)})\b")
+_NOTE_WORD_RE = re.compile(rf"\b(?:{_alt(NOTE_WORDS)})\b")
 
 
 def detect_lang(core: str, fallback: str) -> str:
@@ -416,6 +508,15 @@ def parse(text: str, fallback: str = "en"):
         content = base[note.start(1):].strip()
         if content:
             return done("note_add", content)
+    if _CLIP_RE.search(core):
+        copy = _CLIP_COPY_TO.match(core) or _CLIP_COPY_COLON.match(core)
+        if copy:
+            return done("clip_copy", base[copy.start(1):copy.end(1)].strip())
+        if _CLIP_CLEAR_RE.search(core):
+            return done("clip_clear")
+        if _CLIP_SAVE_RE.search(core) and _NOTE_WORD_RE.search(core):
+            return done("clip_note")
+        return done("clip_read")
     if _NOTES_READ_RE.search(core):
         return done("notes_read", "yesterday" if _YESTERDAY_RE.search(core) else "")
     if _CANCEL_RE.search(core) and _TIMER_NOUN_RE.search(core):
@@ -436,6 +537,9 @@ def parse(text: str, fallback: str = "en"):
         return done("date")
     if _TIME_RE.match(core):
         return done("time")
+    for action, pattern in _WINDOW_RES:
+        if pattern.match(core):
+            return done("window", action)
 
     make = _MAKE_FOLDER_RE.match(core)
     if make:

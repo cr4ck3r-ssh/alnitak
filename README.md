@@ -2,7 +2,7 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.3, text and push-to-talk voice.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.4, text, HUD and push-to-talk voice.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
 
 Alnitak is the left star of Orion's Belt.
 
@@ -23,6 +23,8 @@ Alnitak is the left star of Orion's Belt.
 | `crea una carpeta Fotos en documentos` | Creates a folder |
 | `temporizador de 10 minutos` / `recuérdame en 1 hora llamar a Ana` | Timer or reminder while Alnitak is running. `cancela los temporizadores` cancels them |
 | `qué hora es`, `qué día es hoy` | Local time and date |
+| `minimiza`, `maximiza`, `cierra la ventana`, `ventana a la izquierda`, `cambia de ventana`, `muestra el escritorio` | Controls the active window. Closing asks for confirmation |
+| `qué hay en el portapapeles`, `copia hola al portapapeles`, `guarda el portapapeles en una nota`, `limpia el portapapeles` | Reads, writes, saves to notes or clears the clipboard text |
 | `notas de ayer` / `yesterday's notes` | Reads the notes of the previous day |
 
 Phrases can be natural: `quiero abrir la calculadora`, `hey Alnitak, can you open Spotify for me`, `je voudrais ouvrir le navigateur`, `ich möchte den Rechner öffnen`. Questions that need information Alnitak does not have (for example the time in another city) are not answered with local data.
@@ -43,6 +45,16 @@ alnitak --add-app "My Editor" "code --new-window"
 
 Requires Python 3.9 or newer. There are no runtime dependencies.
 
+## HUD (holographic window)
+
+```bash
+alnitak --hud                 # animated golden sphere with a text box
+alnitak --hud --voice         # same, plus push-to-talk (needs the voice extras)
+alnitak --hud --solid         # opaque background instead of a floating sphere
+```
+
+A rotating wireframe sphere with tilted rings, orbiting particles and a pulsing core appears when Alnitak starts. It changes with the state (standing by, listening, processing, responding) and shows each reply. On Windows the window is borderless and the sphere floats over your desktop: drag it with the mouse, close it with `Esc` or the `×`. On Linux and macOS it uses a normal window. Confirmations show Yes/No buttons. Pure `tkinter`, no extra dependencies (Linux: `sudo apt install python3-tk`).
+
 ## Voice (push-to-talk)
 
 ```bash
@@ -58,6 +70,7 @@ alnitak --list-mics
 - **Replies:** spoken with the voices installed in your OS (`pyttsx3`). If no voice exists for your language, the default voice reads it. Install the language pack in your OS settings for a proper accent.
 - **Confirmations:** before moving files, Alnitak asks and listens for "yes" or "no". Anything unclear counts as no.
 - **Platform notes:** Linux needs PortAudio and espeak (`sudo apt install libportaudio2 espeak-ng`). macOS asks for Microphone and Input Monitoring permissions for your terminal the first time.
+- **Windows and clipboard:** window actions hit the topmost normal window that is not Alnitak's own. They use native calls on Windows, `wmctrl`/`xdotool` on Linux (X11 only, not Wayland) and AppleScript on macOS (needs Accessibility permission; snapping is not available there). The clipboard uses native calls on Windows, `pbcopy` on macOS and `wl-clipboard`, `xclip` or `xsel` on Linux. Only text is handled. Alnitak never pastes into other programs, so clipboard content cannot be typed into a terminal by accident.
 - Nothing is recorded unless you hold the key. Audio is processed in memory and never saved or sent anywhere.
 
 ## Safety
@@ -92,7 +105,7 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 
 ## Roadmap
 
-- v0.4: optional local LLM (Ollama) for sentences the rules do not understand, always-on wake word.
+- v0.5: optional local LLM (Ollama) for sentences the rules do not understand, always-on wake word.
 - Later: tray icon, plugins, installers.
 
 ## License

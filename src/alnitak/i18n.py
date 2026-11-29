@@ -303,6 +303,112 @@ M = {
         "fr": "Aucun minuteur actif.", "pt": "Não há timers ativos.",
         "de": "Keine aktiven Timer.",
     },
+    "yes_label": {"es": "Sí", "en": "Yes", "fr": "Oui", "pt": "Sim", "de": "Ja"},
+    "no_label": {"es": "No", "en": "No", "fr": "Non", "pt": "Não", "de": "Nein"},
+    "state_idle": {"es": "en espera", "en": "standing by", "fr": "en veille", "pt": "em espera",
+                   "de": "bereit"},
+    "state_listening": {"es": "escuchando", "en": "listening", "fr": "à l'écoute",
+                        "pt": "ouvindo", "de": "hört zu"},
+    "state_thinking": {"es": "procesando", "en": "processing", "fr": "traitement",
+                       "pt": "processando", "de": "verarbeitet"},
+    "state_speaking": {"es": "respondiendo", "en": "responding", "fr": "répond",
+                       "pt": "respondendo", "de": "antwortet"},
+    "help_more2": {
+        "es": "Ventanas y portapapeles:\n"
+              "  minimiza / maximiza / cierra la ventana  |  ventana a la izquierda (derecha)\n"
+              "  cambia de ventana  |  muestra el escritorio\n"
+              "  qué hay en el portapapeles  |  copia hola al portapapeles\n"
+              "  guarda el portapapeles en una nota  |  limpia el portapapeles",
+        "en": "Windows and clipboard:\n"
+              "  minimize / maximize / close the window  |  snap left (right)\n"
+              "  switch window  |  show desktop\n"
+              "  what is in the clipboard  |  copy hello to the clipboard\n"
+              "  save the clipboard as a note  |  clear the clipboard",
+        "fr": "Fenêtres et presse-papiers :\n"
+              "  réduis / maximise / ferme la fenêtre  |  fenêtre à gauche (droite)\n"
+              "  change de fenêtre  |  affiche le bureau\n"
+              "  que contient le presse-papiers  |  copie bonjour dans le presse-papiers\n"
+              "  enregistre le presse-papiers comme note  |  vide le presse-papiers",
+        "pt": "Janelas e área de transferência:\n"
+              "  minimiza / maximiza / fecha a janela  |  janela à esquerda (direita)\n"
+              "  muda de janela  |  mostra a área de trabalho\n"
+              "  o que tem na área de transferência  |  copia olá para a área de transferência\n"
+              "  salva a área de transferência como nota  |  limpa a área de transferência",
+        "de": "Fenster und Zwischenablage:\n"
+              "  minimiere / maximiere / schließe das Fenster  |  Fenster nach links (rechts)\n"
+              "  wechsle das Fenster  |  zeige den Desktop\n"
+              "  was ist in der Zwischenablage  |  kopiere hallo in die Zwischenablage\n"
+              "  speichere die Zwischenablage als Notiz  |  leere die Zwischenablage",
+    },
+    "cancelled": {
+        "es": "Cancelado.", "en": "Cancelled.", "fr": "Annulé.", "pt": "Cancelado.",
+        "de": "Abgebrochen.",
+    },
+    "win_active": {
+        "es": "la ventana activa", "en": "the active window", "fr": "la fenêtre active",
+        "pt": "a janela ativa", "de": "das aktive Fenster",
+    },
+    "win_close_confirm": {
+        "es": "¿Cierro «{title}»? (sí/no) ", "en": "Close \"{title}\"? (yes/no) ",
+        "fr": "Je ferme « {title} » ? (oui/non) ", "pt": "Fecho \"{title}\"? (sim/não) ",
+        "de": "„{title}“ schließen? (ja/nein) ",
+    },
+    "win_show_desktop": {
+        "es": "Mostrando el escritorio.", "en": "Showing the desktop.",
+        "fr": "J'affiche le bureau.", "pt": "Mostrando a área de trabalho.",
+        "de": "Zeige den Desktop.",
+    },
+    "win_minimize": {
+        "es": "Ventana minimizada.", "en": "Window minimized.", "fr": "Fenêtre réduite.",
+        "pt": "Janela minimizada.", "de": "Fenster minimiert.",
+    },
+    "win_maximize": {
+        "es": "Ventana maximizada.", "en": "Window maximized.", "fr": "Fenêtre agrandie.",
+        "pt": "Janela maximizada.", "de": "Fenster maximiert.",
+    },
+    "win_close": {
+        "es": "Cerrando la ventana.", "en": "Closing the window.", "fr": "Je ferme la fenêtre.",
+        "pt": "Fechando a janela.", "de": "Schließe das Fenster.",
+    },
+    "win_switch": {
+        "es": "Cambiando de ventana.", "en": "Switching window.", "fr": "Je change de fenêtre.",
+        "pt": "Mudando de janela.", "de": "Wechsle das Fenster.",
+    },
+    "win_snap_left": {
+        "es": "Ventana a la izquierda.", "en": "Window snapped left.",
+        "fr": "Fenêtre à gauche.", "pt": "Janela à esquerda.", "de": "Fenster links angedockt.",
+    },
+    "win_snap_right": {
+        "es": "Ventana a la derecha.", "en": "Window snapped right.",
+        "fr": "Fenêtre à droite.", "pt": "Janela à direita.", "de": "Fenster rechts angedockt.",
+    },
+    "clip_header": {
+        "es": "En el portapapeles:", "en": "On the clipboard:", "fr": "Dans le presse-papiers :",
+        "pt": "Na área de transferência:", "de": "In der Zwischenablage:",
+    },
+    "clip_empty": {
+        "es": "El portapapeles está vacío (o no contiene texto).",
+        "en": "The clipboard is empty (or holds no text).",
+        "fr": "Le presse-papiers est vide (ou ne contient pas de texte).",
+        "pt": "A área de transferência está vazia (ou não tem texto).",
+        "de": "Die Zwischenablage ist leer (oder enthält keinen Text).",
+    },
+    "clip_copied": {
+        "es": "Copiado al portapapeles.", "en": "Copied to the clipboard.",
+        "fr": "Copié dans le presse-papiers.", "pt": "Copiado para a área de transferência.",
+        "de": "In die Zwischenablage kopiert.",
+    },
+    "clip_cleared": {
+        "es": "Portapapeles limpio.", "en": "Clipboard cleared.",
+        "fr": "Presse-papiers vidé.", "pt": "Área de transferência limpa.",
+        "de": "Zwischenablage geleert.",
+    },
+    "clip_noted": {
+        "es": "Portapapeles guardado como nota.", "en": "Clipboard saved as a note.",
+        "fr": "Presse-papiers enregistré comme note.",
+        "pt": "Área de transferência salva como nota.",
+        "de": "Zwischenablage als Notiz gespeichert.",
+    },
     "bye": {
         "es": "Hasta luego.", "en": "Goodbye.", "fr": "Au revoir.", "pt": "Até logo.",
         "de": "Tschüss.",

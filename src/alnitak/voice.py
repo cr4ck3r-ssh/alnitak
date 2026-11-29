@@ -111,6 +111,7 @@ class HotkeyTalk:
         self._recorder = recorder or Recorder()
         self._queue = queue.Queue()
         self._recording = False
+        self.on_state = None  # optional callback: "listening" / "thinking"
         self._listener = keyboard.Listener(on_press=self._press, on_release=self._release)
         self._listener.daemon = True
         self._listener.start()
@@ -129,12 +130,16 @@ class HotkeyTalk:
             try:
                 self._recorder.start()
                 self._recording = True
+                if self.on_state:
+                    self.on_state("listening")
             except Exception as exc:  # noqa: BLE001 - surface microphone errors to the main thread
                 self._queue.put(exc)
 
     def _release(self, key) -> None:
         if key == self._key and self._recording:
             self._recording = False
+            if self.on_state:
+                self.on_state("thinking")
             try:
                 self._queue.put(self._recorder.stop())
             except Exception as exc:  # noqa: BLE001
@@ -238,6 +243,8 @@ class VoiceIO:
         self.transcriber = transcriber
         self.speaker = speaker
         self._lang = lambda: "en"
+        self.threaded = False  # True while pump() owns the microphone queue
+        self._waiter = None
 
     def bind(self, assistant) -> None:
         self._lang = lambda: assistant.lang
@@ -269,10 +276,33 @@ class VoiceIO:
         if drain:
             drain()
 
+    def pump(self, handle) -> None:
+        """Listener-thread loop: the only reader of the microphone while ``threaded`` is set.
+
+        A pending confirmation takes the next utterance; everything else goes to ``handle``.
+        """
+        self.threaded = True
+        while True:
+            text = self.listen()
+            if text is None:
+                return
+            waiter, self._waiter = self._waiter, None
+            if waiter is not None:
+                waiter[1].append(is_yes(text))
+                waiter[0].set()
+            else:
+                handle(text)
+
     def confirm(self, prompt: str) -> bool:
         self.say(prompt.strip())
         self.drain()  # do not record our own voice
         print(f"(hold {self.talk.key_name} and answer yes or no)")
+        if self.threaded:
+            done, box = threading.Event(), []
+            self._waiter = (done, box)
+            done.wait(60)
+            self._waiter = None
+            return bool(box and box[0])
         answer = self.listen()
         if answer:
             print(f"> {answer}")

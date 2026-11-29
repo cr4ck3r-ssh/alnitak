@@ -1,3 +1,3 @@
 """Alnitak: an open-source, multilingual desktop assistant."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

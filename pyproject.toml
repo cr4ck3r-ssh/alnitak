@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alnitak-assistant"
-version = "0.3.0"
+version = "0.4.0"
 description = "Open-source desktop assistant: open apps, organize files and take notes in Spanish, English, French, Portuguese and German."
 readme = "README.md"
 requires-python = ">=3.9"
