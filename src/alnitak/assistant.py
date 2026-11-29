@@ -14,6 +14,7 @@ from .apps import resolve
 from .config import Config, home_dir
 from .i18n import YES, format_date, format_duration, format_time, system_lang, t
 from .intents import LANGS, Intent, parse
+from .llm import LLMError
 from .text import clean, fold
 
 MAX_TIMER_SECONDS = 24 * 3600
@@ -39,7 +40,9 @@ class ConsoleIO:
 
 
 class Assistant:
-    def __init__(self, cfg: Config, io, catalog=None, min_age: float = 120, clock=datetime.now):
+    def __init__(self, cfg: Config, io, catalog=None, min_age: float = 120, clock=datetime.now,
+                 llm=None):
+        self.llm = llm  # optional local model; consulted only when the rules find nothing
         self.cfg = cfg
         self.io = io
         self.min_age = min_age
@@ -65,6 +68,14 @@ class Assistant:
             return True
         try:
             intent = parse(text, self.lang) if len(text) <= MAX_INPUT_CHARS else None
+            if intent is None and self.llm is not None and len(text) <= MAX_INPUT_CHARS:
+                try:
+                    intent = self.llm.interpret(text, self.lang)
+                except LLMError as exc:
+                    self.say("llm_failed", err=clean(str(exc)))
+                    return True
+                if intent is not None and intent.name != "llm_reply":
+                    self.say("llm_understood", what=f"{intent.name} {intent.arg}".strip())
             if intent is None:
                 self.say("unknown")
                 return True
@@ -91,6 +102,8 @@ class Assistant:
             self.say("help")
             self.say("help_more")
             self.say("help_more2")
+        elif name == "llm_reply":
+            self.io.say(clean(arg))
         elif name == "open_app":
             self._open_app(arg)
         elif name == "open_folder":

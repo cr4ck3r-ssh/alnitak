@@ -409,6 +409,16 @@ M = {
         "pt": "Área de transferência salva como nota.",
         "de": "Zwischenablage als Notiz gespeichert.",
     },
+    "llm_understood": {
+        "es": "→ {what}", "en": "→ {what}", "fr": "→ {what}", "pt": "→ {what}", "de": "→ {what}",
+    },
+    "llm_failed": {
+        "es": "No pude consultar el modelo local: {err}",
+        "en": "I could not reach the local model: {err}",
+        "fr": "Impossible de joindre le modèle local : {err}",
+        "pt": "Não consegui consultar o modelo local: {err}",
+        "de": "Das lokale Modell ist nicht erreichbar: {err}",
+    },
     "bye": {
         "es": "Hasta luego.", "en": "Goodbye.", "fr": "Au revoir.", "pt": "Até logo.",
         "de": "Tschüss.",

@@ -44,6 +44,7 @@ class Config:
     folders: dict = field(default_factory=dict)  # downloads/desktop/documents -> path
     notes_dir: str = ""
     search_url: str = "https://www.google.com/search?q={q}"
+    llm: dict = field(default_factory=dict)  # enabled, url, model, timeout
 
     @property
     def notes_path(self) -> Path:
@@ -68,6 +69,7 @@ def load() -> Config:
         folders=dict(data.get("folders", {})),
         notes_dir=str(data.get("notes_dir", "")),
         search_url=search_url,
+        llm=dict(data.get("llm", {})) if isinstance(data.get("llm", {}), dict) else {},
     )
 
 
@@ -79,5 +81,6 @@ def save(cfg: Config) -> None:
         "folders": cfg.folders,
         "notes_dir": cfg.notes_dir,
         "search_url": cfg.search_url,
+        "llm": cfg.llm,
     }
     write_private(path, json.dumps(payload, indent=2, ensure_ascii=False))

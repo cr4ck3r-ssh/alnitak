@@ -10,6 +10,7 @@ import threading
 from . import __version__, config
 from .assistant import Assistant, ConsoleIO, banner
 from .intents import LANGS
+from .llm import DEFAULT_MODEL, DEFAULT_URL, LLMError, OllamaClient
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20,6 +21,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--add-app", nargs=2, metavar=("NAME", "COMMAND"),
                         help="register an application the assistant may open")
     parser.add_argument("--list-apps", action="store_true", help="list detected applications")
+    llm = parser.add_argument_group("local LLM (optional, needs Ollama running on this computer)")
+    llm.add_argument("--llm", nargs="?", const="", metavar="MODEL",
+                     help=f"understand free-form sentences with a local model "
+                          f"(default {DEFAULT_MODEL})")
+    llm.add_argument("--llm-check", action="store_true", help="test the connection to Ollama")
     hud = parser.add_argument_group("HUD")
     hud.add_argument("--hud", action="store_true",
                      help="open the animated holographic window (add --voice to talk to it)")
@@ -35,6 +41,39 @@ def build_parser() -> argparse.ArgumentParser:
                        help="use Enter to start/stop recording instead of a global hotkey")
     voice.add_argument("--list-mics", action="store_true", help="list input devices and exit")
     return parser
+
+
+def _llm_client(cfg, args):
+    settings = dict(cfg.llm)
+    if args.llm is not None:
+        settings["enabled"] = True
+        if args.llm:
+            settings["model"] = args.llm
+    if not settings.get("enabled"):
+        return None
+    return OllamaClient(str(settings.get("url", DEFAULT_URL)),
+                        str(settings.get("model", DEFAULT_MODEL)),
+                        float(settings.get("timeout", 30)))
+
+
+def _make_assistant(cfg, args, io):
+    return Assistant(cfg, io, llm=_llm_client(cfg, args))
+
+
+def _llm_check(cfg, args) -> int:
+    settings = dict(cfg.llm)
+    client = OllamaClient(str(settings.get("url", DEFAULT_URL)),
+                          args.llm or str(settings.get("model", DEFAULT_MODEL)),
+                          float(settings.get("timeout", 30)))
+    names = client.models()
+    listing = ", ".join(names) or "none"
+    print(f"Ollama answers at {client.url}. Installed models: {listing}")
+    if not any(n == client.model or n.split(":")[0] == client.model for n in names):
+        print(f"Model '{client.model}' is not installed. Install it with: "
+              f"ollama pull {client.model}")
+        return 1
+    print(f"Ready: model '{client.model}'. Try: alnitak --llm 'I need to call Ana in ten minutes'")
+    return 0
 
 
 def _make_voice_io(args):
@@ -56,7 +95,7 @@ def _run_voice(cfg, args) -> int:
     from . import voice
 
     io = _make_voice_io(args)
-    assistant = Assistant(cfg, io)
+    assistant = _make_assistant(cfg, args, io)
     io.bind(assistant)
     print(banner(assistant.lang))
     print("The first run downloads the speech model (needs internet once).")
@@ -72,7 +111,7 @@ def _run_hud(cfg, args) -> int:
                             solid=args.solid)
     voice_io = _make_voice_io(args) if args.voice else None
     io = hud_module.GuiIO(window, voice_io)
-    assistant = Assistant(cfg, io)
+    assistant = _make_assistant(cfg, args, io)
     window.lang = lambda: assistant.lang
 
     def worker() -> None:
@@ -138,11 +177,17 @@ def main(argv=None) -> int:
             if args.list_mics:
                 return _list_mics()
             return _run_hud(cfg, args) if args.hud else _run_voice(cfg, args)
-        except (MissingVoiceDeps, ValueError, OSError, ImportError) as exc:
+        except (MissingVoiceDeps, ValueError, OSError, ImportError, LLMError) as exc:
             print(f"Could not start: {exc}", file=sys.stderr)
             return 1
 
-    assistant = Assistant(cfg, ConsoleIO())
+    try:
+        if args.llm_check:
+            return _llm_check(cfg, args)
+        assistant = _make_assistant(cfg, args, ConsoleIO())
+    except LLMError as exc:
+        print(f"Local model problem: {exc}", file=sys.stderr)
+        return 1
 
     if args.list_apps:
         names = sorted({entry.name for entry in assistant.catalog.values()} | set(cfg.apps))
