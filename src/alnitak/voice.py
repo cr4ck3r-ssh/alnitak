@@ -200,6 +200,7 @@ class Transcriber:
     def __init__(self, model_size: str = "base"):
         self.model_size = model_size
         self._model = None
+        self._lock = threading.Lock()  # push-to-talk and the wake word share one model
 
     def _load(self):
         if self._model is None:
@@ -208,13 +209,17 @@ class Transcriber:
             self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
         return self._model
 
-    def __call__(self, audio, hint: str = "en") -> str:
-        model = self._load()
-        options = {"beam_size": 1, "vad_filter": True}
-        segments, info = model.transcribe(audio, language=None, **options)
-        if info.language not in LANGS or info.language_probability < 0.5:
-            segments, info = model.transcribe(audio, language=hint, **options)
-        return " ".join(segment.text.strip() for segment in segments).strip()
+    def __call__(self, audio, hint: str = "en", prompt=None) -> str:
+        """Transcribe ``audio``. ``prompt`` biases how a word is spelled (the wake word)."""
+        with self._lock:
+            model = self._load()
+            options = {"beam_size": 1, "vad_filter": True}
+            if prompt:
+                options["initial_prompt"] = prompt
+            segments, info = model.transcribe(audio, language=None, **options)
+            if info.language not in LANGS or info.language_probability < 0.5:
+                segments, info = model.transcribe(audio, language=hint, **options)
+            return " ".join(segment.text.strip() for segment in segments).strip()
 
 
 class Speaker:
@@ -249,6 +254,10 @@ class Speaker:
                 print(f"(speech error: {exc})", file=sys.stderr)
             finally:
                 self._queue.task_done()
+
+    @property
+    def busy(self) -> bool:
+        return self._queue.unfinished_tasks > 0
 
     def drain(self, timeout: float = 20.0) -> None:
         """Wait until everything queued has been spoken."""

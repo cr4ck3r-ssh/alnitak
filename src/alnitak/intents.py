@@ -250,6 +250,21 @@ WINDOW = {
     },
 }
 
+WAKE_PAUSE = {
+    "es": ["deja de escuchar", "para de escuchar", "pausa la escucha"],
+    "en": ["stop listening", "pause listening", "pause the wake word"],
+    "fr": ["arrete d ecouter", "arrete de m ecouter", "mets l ecoute en pause"],
+    "pt": ["para de ouvir", "pausa a escuta"],
+    "de": ["hor auf zuzuhoren", "hor auf zu lauschen", "pausiere das zuhoren"],
+}
+WAKE_RESUME = {
+    "es": ["empieza a escuchar", "vuelve a escuchar", "reanuda la escucha"],
+    "en": ["start listening", "resume listening", "listen again"],
+    "fr": ["recommence a ecouter", "reprends l ecoute"],
+    "pt": ["volta a ouvir", "retoma a escuta"],
+    "de": ["hor wieder zu", "nimm das zuhoren wieder auf"],
+}
+
 CLIP_WORDS = ["portapapeles", "clipboard", "presse papiers", "presse-papiers",
               "area de transferencia", "zwischenablage", "prancheta"]
 CLIP_COPY = ["copia", "copiar", "copy", "copie", "copier", "kopiere", "kopieren"]
@@ -370,6 +385,10 @@ _UNIT_SECONDS = {unit: secs for secs, units in UNITS.items() for unit in units}
 _WINDOW_RES = [
     (action, re.compile(rf"^(?:{_alt(_flat(phrases))}){_TAIL}$"))
     for action, phrases in WINDOW.items()
+]
+_WAKE_RES = [
+    ("wake_pause", re.compile(rf"^(?:{_alt(_flat(WAKE_PAUSE))}){_TAIL}$")),
+    ("wake_resume", re.compile(rf"^(?:{_alt(_flat(WAKE_RESUME))}){_TAIL}$")),
 ]
 _CLIP_ALT = _alt(CLIP_WORDS)
 _CLIP_RE = re.compile(rf"\b(?:{_CLIP_ALT})\b")
@@ -545,6 +564,9 @@ def parse(text: str, fallback: str = "en"):
     for action, pattern in _WINDOW_RES:
         if pattern.match(core):
             return done("window", action)
+    for name, pattern in _WAKE_RES:
+        if pattern.match(core):
+            return done(name)
 
     make = _MAKE_FOLDER_RE.match(core)
     if make:

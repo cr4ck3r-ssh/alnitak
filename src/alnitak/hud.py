@@ -172,6 +172,7 @@ class Hud:
         self.max_alpha = 1.0 if solid else 0.97
         self.level_source = None  # callable returning the microphone level, 0..1
         self.voice_level = 0.0
+        self.armed, self.wake_word = False, "alnitak"  # always-on listening (--wake)
         self.R = self.size * 0.18
         self.frameless = IS_WIN if frameless is None else frameless
         self._events = queue.Queue()
@@ -268,6 +269,8 @@ class Hud:
                                    fill="#ffb62e", font=(mono, 13, "bold"))
         self.state_text = c.create_text(self.cx, self.size - 12, text="", fill="#8a5d0b",
                                         font=(mono, 9))
+        # Privacy indicator: visible whenever the microphone is being watched continuously.
+        self.mic_item = c.create_text(14, 12, anchor="nw", text="", fill="#ffb62e", font=(mono, 9))
         if self.frameless:
             self.close_text = c.create_text(self.size - 16, 14, text="×", fill="#8a5d0b",
                                             font=(mono, 15))
@@ -346,6 +349,16 @@ class Hud:
                 self.yes_button.config(text=t("yes_label", language))
                 self.no_button.config(text=t("no_label", language))
                 self.confirm_bar.pack(pady=(0, 8))
+            elif kind == "armed":
+                self.armed = bool(value)
+                self.canvas.itemconfigure(self.mic_item, text="● MIC" if self.armed else "",
+                                          fill="#ffb62e")
+            elif kind == "mic":  # "on" | "paused"
+                paused = value == "paused"
+                self.canvas.itemconfigure(
+                    self.mic_item, text="○ MIC OFF" if paused else "● MIC",
+                    fill="#6b4708" if paused else "#ffb62e")
+                self.armed = not paused
             elif kind == "quit":
                 self.close()
                 return
@@ -458,9 +471,11 @@ class Hud:
             c.itemconfigure(item, start=direction * t_s * (30 + 70 * e) * (1 + index * 0.6)
                             + index * 130,
                             extent=(70, 110, 40)[index] * (0.3 + 0.7 * p))
-        label = {"idle": "state_idle", "listening": "state_listening",
+        label = {"idle": "state_waiting" if self.armed else "state_idle",
+                 "listening": "state_listening",
                  "thinking": "state_thinking", "speaking": "state_speaking"}[state]
-        c.itemconfigure(self.state_text, text=t(label, self.lang()).upper())
+        c.itemconfigure(self.state_text,
+                        text=t(label, self.lang(), word=self.wake_word.capitalize()).upper())
 
     def _set_line(self, item, points, color) -> None:
         if len(points) < 2:

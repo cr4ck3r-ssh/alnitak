@@ -43,6 +43,7 @@ class Assistant:
     def __init__(self, cfg: Config, io, catalog=None, min_age: float = 120, clock=datetime.now,
                  llm=None):
         self.llm = llm  # optional local model; consulted only when the rules find nothing
+        self.wake_control = None  # the always-on listener, when --wake is active
         self.cfg = cfg
         self.io = io
         self.min_age = min_age
@@ -143,6 +144,8 @@ class Assistant:
             self.say("date_is", date=format_date(self.clock(), self.lang))
         elif name == "window":
             self._window(arg)
+        elif name in ("wake_pause", "wake_resume"):
+            self._wake(name)
         elif name == "clip_read":
             text = platform_ops.clipboard_get()
             if text.strip():
@@ -233,6 +236,17 @@ class Assistant:
             return
         path.mkdir()
         self.say("folder_created", path=path)
+
+    def _wake(self, name: str) -> None:
+        control = self.wake_control
+        if control is None:
+            self.say("wake_off")
+        elif name == "wake_pause":
+            control.pause()
+            self.say("wake_paused", hotkey=getattr(control, "key_name", "F9"))
+        else:
+            control.resume()
+            self.say("wake_resumed")
 
     def _window(self, action: str) -> None:
         if action == "close":

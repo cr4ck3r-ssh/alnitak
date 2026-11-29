@@ -2,7 +2,7 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.5, text, HUD, push-to-talk voice and an optional local LLM.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.6, text, HUD, push-to-talk voice, wake word and an optional local LLM.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
 
 Alnitak is the left star of Orion's Belt.
 
@@ -93,7 +93,25 @@ alnitak --list-mics
 - **Confirmations:** before moving files, Alnitak asks and listens for "yes" or "no". Anything unclear counts as no.
 - **Platform notes:** Linux needs PortAudio and espeak (`sudo apt install libportaudio2 espeak-ng`). macOS asks for Microphone and Input Monitoring permissions for your terminal the first time.
 - **Windows and clipboard:** window actions hit the topmost normal window that is not Alnitak's own. They use native calls on Windows, `wmctrl`/`xdotool` on Linux (X11 only, not Wayland) and AppleScript on macOS (needs Accessibility permission; snapping is not available there). The clipboard uses native calls on Windows, `pbcopy` on macOS and `wl-clipboard`, `xclip` or `xsel` on Linux. Only text is handled. Alnitak never pastes into other programs, so clipboard content cannot be typed into a terminal by accident.
-- Nothing is recorded unless you hold the key. Audio is processed in memory and never saved or sent anywhere.
+- By default nothing is recorded unless you hold the key. Audio is processed in memory and never saved or sent anywhere. For hands-free use see the wake word below.
+
+## Wake word (hands-free, opt-in)
+
+```bash
+alnitak --hud --wake              # say "Alnitak, abre la calculadora"
+alnitak --voice --wake            # same without the window
+alnitak --hud --wake --wake-word nova --wake-sensitivity 1.5
+```
+
+Say the wake word and the command in one sentence ("Alnitak, what time is it") or the wake word alone ("Alnitak") and then, within 7 seconds, the command. It works in all five languages and it tolerates the way speech recognition spells the name ("Al Nitak", "Alnitac"). Say **"stop listening"** to pause it; hold the talk key to resume (or to talk without the wake word at any time).
+
+This mode keeps the microphone open, so it is deliberately strict:
+
+- It is off unless you pass `--wake`, and the HUD shows `● MIC` (or `○ MIC OFF` when paused) all the time.
+- Speech is transcribed locally. Anything that is not addressed to Alnitak is thrown away immediately: not shown, not logged, never written to disk.
+- Alnitak does not listen while it is speaking, so it cannot trigger itself. Ten spoken commands per minute at most.
+- Confirmations (organize files, close a window) are **never** answered by voice from the wake path. Someone has to hold the physical talk key. A video playing "Alnitak, close the window... yes" cannot do it. That is also why `--wake` needs the global talk key and refuses `--enter-to-talk`.
+- It uses CPU while people speak nearby, because each utterance is transcribed to check for the wake word. In a noisy room use `--wake-sensitivity 0.6`, or a smaller model: `--model tiny`.
 
 ## Safety
 
@@ -129,8 +147,7 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 
 ## Roadmap
 
-- v0.6: always-on wake word ("Alnitak, ..."), more skills.
-- Later: tray icon, plugins, installers.
+- Later: more skills, tray icon, plugins, installers.
 
 ## License
 

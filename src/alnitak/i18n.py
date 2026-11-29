@@ -318,27 +318,32 @@ M = {
               "  minimiza / maximiza / cierra la ventana  |  ventana a la izquierda (derecha)\n"
               "  cambia de ventana  |  muestra el escritorio\n"
               "  qué hay en el portapapeles  |  copia hola al portapapeles\n"
-              "  guarda el portapapeles en una nota  |  limpia el portapapeles",
+              "  guarda el portapapeles en una nota  |  limpia el portapapeles\n"
+              "  deja de escuchar  (pausa la palabra de activación)",
         "en": "Windows and clipboard:\n"
               "  minimize / maximize / close the window  |  snap left (right)\n"
               "  switch window  |  show desktop\n"
               "  what is in the clipboard  |  copy hello to the clipboard\n"
-              "  save the clipboard as a note  |  clear the clipboard",
+              "  save the clipboard as a note  |  clear the clipboard\n"
+              "  stop listening  (pauses the wake word)",
         "fr": "Fenêtres et presse-papiers :\n"
               "  réduis / maximise / ferme la fenêtre  |  fenêtre à gauche (droite)\n"
               "  change de fenêtre  |  affiche le bureau\n"
               "  que contient le presse-papiers  |  copie bonjour dans le presse-papiers\n"
-              "  enregistre le presse-papiers comme note  |  vide le presse-papiers",
+              "  enregistre le presse-papiers comme note  |  vide le presse-papiers\n"
+              "  arrête d'écouter  (met le mot d'activation en pause)",
         "pt": "Janelas e área de transferência:\n"
               "  minimiza / maximiza / fecha a janela  |  janela à esquerda (direita)\n"
               "  muda de janela  |  mostra a área de trabalho\n"
               "  o que tem na área de transferência  |  copia olá para a área de transferência\n"
-              "  salva a área de transferência como nota  |  limpa a área de transferência",
+              "  salva a área de transferência como nota  |  limpa a área de transferência\n"
+              "  para de ouvir  (pausa a palavra de ativação)",
         "de": "Fenster und Zwischenablage:\n"
               "  minimiere / maximiere / schließe das Fenster  |  Fenster nach links (rechts)\n"
               "  wechsle das Fenster  |  zeige den Desktop\n"
               "  was ist in der Zwischenablage  |  kopiere hallo in die Zwischenablage\n"
-              "  speichere die Zwischenablage als Notiz  |  leere die Zwischenablage",
+              "  speichere die Zwischenablage als Notiz  |  leere die Zwischenablage\n"
+              "  hör auf zuzuhören  (pausiert das Aktivierungswort)",
     },
     "cancelled": {
         "es": "Cancelado.", "en": "Cancelled.", "fr": "Annulé.", "pt": "Cancelado.",
@@ -418,6 +423,35 @@ M = {
         "fr": "Impossible de joindre le modèle local : {err}",
         "pt": "Não consegui consultar o modelo local: {err}",
         "de": "Das lokale Modell ist nicht erreichbar: {err}",
+    },
+    "state_waiting": {"es": "esperando «{word}»", "en": "waiting for «{word}»",
+                      "fr": "attend « {word} »", "pt": "aguardando «{word}»",
+                      "de": "wartet auf „{word}“"},
+    "wake_ack": {"es": "Dime.", "en": "Yes?", "fr": "Oui ?", "pt": "Pois não.", "de": "Ja?"},
+    "wake_paused": {
+        "es": "Dejo de escuchar. Mantén {hotkey} pulsada para reactivarme.",
+        "en": "I stopped listening. Hold {hotkey} to wake me up again.",
+        "fr": "J'arrête d'écouter. Maintenez {hotkey} pour me réactiver.",
+        "pt": "Parei de ouvir. Mantenha {hotkey} pressionada para me reativar.",
+        "de": "Ich höre nicht mehr zu. Halte {hotkey} gedrückt, um mich zu reaktivieren.",
+    },
+    "wake_resumed": {
+        "es": "Escuchando de nuevo.", "en": "Listening again.", "fr": "J'écoute de nouveau.",
+        "pt": "Ouvindo de novo.", "de": "Ich höre wieder zu.",
+    },
+    "wake_off": {
+        "es": "La palabra de activación no está activa (inicia con --wake).",
+        "en": "The wake word is not active (start with --wake).",
+        "fr": "Le mot d'activation n'est pas actif (lancez avec --wake).",
+        "pt": "A palavra de ativação não está ativa (inicie com --wake).",
+        "de": "Das Aktivierungswort ist nicht aktiv (mit --wake starten).",
+    },
+    "wake_limit": {
+        "es": "Demasiadas órdenes por voz seguidas; ignoro las siguientes un momento.",
+        "en": "Too many spoken commands in a row; ignoring the next ones for a moment.",
+        "fr": "Trop de commandes vocales d'affilée ; j'ignore les suivantes un instant.",
+        "pt": "Muitos comandos de voz seguidos; ignoro os próximos por um momento.",
+        "de": "Zu viele Sprachbefehle hintereinander; ich ignoriere die nächsten kurz.",
     },
     "bye": {
         "es": "Hasta luego.", "en": "Goodbye.", "fr": "Au revoir.", "pt": "Até logo.",

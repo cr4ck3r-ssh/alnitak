@@ -40,6 +40,13 @@ def build_parser() -> argparse.ArgumentParser:
     voice.add_argument("--enter-to-talk", action="store_true",
                        help="use Enter to start/stop recording instead of a global hotkey")
     voice.add_argument("--list-mics", action="store_true", help="list input devices and exit")
+    wake = parser.add_argument_group("wake word (hands-free; the microphone listens continuously)")
+    wake.add_argument("--wake", action="store_true",
+                      help='say "Alnitak, <command>" without pressing a key (implies --voice)')
+    wake.add_argument("--wake-word", metavar="WORD",
+                      help="another wake word, 3 to 20 letters (default: alnitak)")
+    wake.add_argument("--wake-sensitivity", type=float, default=1.0, metavar="X",
+                      help="0.5 = needs louder speech, 2 = picks up quiet speech (default 1)")
     return parser
 
 
@@ -91,6 +98,63 @@ def _make_voice_io(args):
     return voice.VoiceIO(talk, voice.Transcriber(args.model), speaker)
 
 
+def _start_wake(cfg, args, voice_io, assistant, commands, window=None):
+    """Start the always-on listener and connect it to the command queue (and the HUD)."""
+    from . import wake as wake_module
+
+    word = (args.wake_word or cfg.wake_word or wake_module.DEFAULT_WORD).strip().lower()
+    if not wake_module.valid_word(word):
+        raise ValueError("the wake word must be 3 to 20 letters")
+
+    def on_command(text: str) -> None:
+        if window is not None:
+            window.post("text", f"> {text}")
+        commands.put(text)
+
+    def on_event(kind: str, text: str = "") -> None:
+        if kind == "ack":
+            if window is not None:
+                window.post("state", "listening")
+            assistant.say("wake_ack")
+        elif kind == "followup_end" and window is not None:
+            window.post("state", "idle")
+        elif kind == "limit":
+            assistant.say("wake_limit")
+        elif kind in ("paused", "resumed") and window is not None:
+            window.post("mic", "paused" if kind == "paused" else "on")
+
+    listener = wake_module.WakeListener(
+        voice_io.transcriber, on_command, on_event, word=word, speaker=voice_io.speaker,
+        lang=lambda: assistant.lang, sensitivity=args.wake_sensitivity)
+    listener.key_name = voice_io.talk.key_name
+    assistant.wake_control = listener
+    previous = voice_io.talk.on_state
+
+    def on_talk_state(state: str) -> None:
+        if previous:
+            previous(state)
+        if state == "listening":  # the physical key: resumes a paused listener, mutes it meanwhile
+            listener.resume()
+            listener.suspend(True)
+        elif state == "thinking":
+            listener.suspend(False)
+
+    voice_io.talk.on_state = on_talk_state
+    listener.start()
+    if window is not None:
+        window.wake_word = word
+        window.post("armed", True)
+    return listener
+
+
+def _check_wake(args) -> None:
+    if args.wake:
+        if args.enter_to_talk:
+            raise ValueError("--wake needs the global talk key: confirmations and resuming "
+                             "after 'stop listening' must be done with a physical key")
+        args.voice = True
+
+
 def _run_voice(cfg, args) -> int:
     from . import voice
 
@@ -99,7 +163,31 @@ def _run_voice(cfg, args) -> int:
     io.bind(assistant)
     print(banner(assistant.lang))
     print("The first run downloads the speech model (needs internet once).")
-    voice.run(assistant, io)
+    if not args.wake:
+        voice.run(assistant, io)
+        return 0
+
+    commands = queue.Queue()
+    threading.Thread(target=io.pump, args=(commands.put,), daemon=True).start()
+    listener = _start_wake(cfg, args, io, assistant, commands)
+    print(f"Wake word active: say '{listener.word.capitalize()}, <command>'. The microphone is "
+          f"listening continuously (nothing is stored). Say 'stop listening' to pause, hold "
+          f"{io.talk.key_name} to talk or to resume. Ctrl+C quits.")
+    try:
+        while True:
+            try:
+                text = commands.get(timeout=0.3)
+            except queue.Empty:
+                continue
+            print(f"> {text}")
+            if not assistant.handle(text):
+                break
+    except KeyboardInterrupt:
+        pass
+    finally:
+        listener.stop()
+        io.drain()
+        assistant.close()
     return 0
 
 
@@ -113,6 +201,7 @@ def _run_hud(cfg, args) -> int:
     io = hud_module.GuiIO(window, voice_io)
     assistant = _make_assistant(cfg, args, io)
     window.lang = lambda: assistant.lang
+    listener = None
 
     def worker() -> None:
         while True:
@@ -130,15 +219,21 @@ def _run_hud(cfg, args) -> int:
     if voice_io is not None:
         voice_io.bind(assistant)
         voice_io.talk.on_state = lambda state: window.post("state", state)
-        window.level_source = lambda: getattr(voice_io.talk, "level", 0.0)
 
         def heard(text: str) -> None:
             window.post("text", f"> {text}")
             commands.put(text)
 
         threading.Thread(target=voice_io.pump, args=(heard,), daemon=True).start()
+        if args.wake:
+            listener = _start_wake(cfg, args, voice_io, assistant, commands, window)
+            window.post("mic", "on")
+        window.level_source = lambda: max(
+            getattr(voice_io.talk, "level", 0.0), listener.level if listener else 0.0)
     window.post("text", banner(assistant.lang))
     window.run()
+    if listener is not None:
+        listener.stop()
     assistant.close()
     return 0
 
@@ -170,6 +265,12 @@ def main(argv=None) -> int:
         config.save(cfg)
         print(f"Saved: {name} -> {command}")
         return 0
+
+    try:
+        _check_wake(args)
+    except ValueError as exc:
+        print(f"Could not start: {exc}", file=sys.stderr)
+        return 1
 
     if args.list_mics or args.voice or args.hud:
         from .voice import MissingVoiceDeps
