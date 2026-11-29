@@ -324,6 +324,7 @@ class _FakeTimer:
 def test_model_actions_keep_their_confirmations(tmp_path, monkeypatch):
     (tmp_path / "downloads").mkdir()
     (tmp_path / "downloads" / "a.jpg").write_bytes(b"x")
+    os.utime(tmp_path / "downloads" / "a.jpg", (1, 1))  # recently modified files are skipped
     fake = FakeLLM(Intent("organize", "es", "downloads"))
     bot, io = _bot(tmp_path, monkeypatch, fake)
     bot.handle("pon orden en mi desorden de bajadas")

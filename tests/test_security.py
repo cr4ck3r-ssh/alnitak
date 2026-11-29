@@ -201,6 +201,7 @@ def test_organizer_never_moves_through_a_linked_category_folder(tmp_path):
     folder.mkdir()
     outside.mkdir()
     (folder / "a.jpg").write_bytes(b"x")
+    os.utime(folder / "a.jpg", (1, 1))  # old enough to be moved, otherwise the test proves nothing
     _link_dir(folder / "Images", outside)
     moves = organizer.plan(folder, min_age=0)
     organizer.apply(moves, tmp_path / "log.json")
