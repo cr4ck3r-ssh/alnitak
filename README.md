@@ -2,7 +2,7 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.4, text, HUD and push-to-talk voice.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.5, text, HUD, push-to-talk voice and an optional local LLM.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
 
 Alnitak is the left star of Orion's Belt.
 
@@ -55,6 +55,28 @@ alnitak --hud --solid         # opaque background instead of a floating sphere
 
 A rotating wireframe sphere with tilted rings, orbiting particles and a pulsing core appears when Alnitak starts. It changes with the state (standing by, listening, processing, responding) and shows each reply. On Windows the window is borderless and the sphere floats over your desktop: drag it with the mouse, close it with `Esc` or the `×`. On Linux and macOS it uses a normal window. Confirmations show Yes/No buttons. Pure `tkinter`, no extra dependencies (Linux: `sudo apt install python3-tk`).
 
+With `--hud --voice` the sphere follows your voice: while you hold the talk key, a bright ring ripples around it and the sphere and core swell with the loudness of the microphone. While Alnitak answers, the ring pulses softly.
+
+## Local LLM (optional)
+
+By default Alnitak understands commands with rules, which is fast and predictable. If you want it to understand free-form sentences ("I need to remember to call Ana in ten minutes"), connect a model that runs on your own computer with [Ollama](https://ollama.com):
+
+```bash
+ollama pull qwen2.5:3b               # about 2 GB; llama3.2:3b also works, qwen2.5:1.5b for weak PCs
+alnitak --llm-check                  # is Ollama running and is the model installed?
+alnitak --llm                        # use the model whenever the rules do not understand a sentence
+alnitak --llm llama3.2:3b --hud      # another model, with the HUD
+```
+
+To enable it permanently, add `"llm": {"enabled": true, "model": "qwen2.5:3b"}` to `config.json`. Optional keys: `url` (loopback only) and `timeout` in seconds.
+
+How it stays safe (details in [SECURITY.md](SECURITY.md)):
+
+- The model only sees the sentence you typed or said, never your clipboard, notes, file names or web pages, so content from those cannot give it instructions.
+- It does not run anything. It picks one tool from a fixed list and the arguments are validated. The choice then goes through the same code, and the same confirmations, as a normal command, and Alnitak shows what it understood (`→ timer 600|call Ana`).
+- It cannot write the clipboard, open arbitrary addresses, close windows, undo or exit.
+- Only `localhost` or `127.0.0.1` is accepted. Proxies and redirects are ignored. Nothing leaves your computer.
+
 ## Voice (push-to-talk)
 
 ```bash
@@ -74,6 +96,8 @@ alnitak --list-mics
 - Nothing is recorded unless you hold the key. Audio is processed in memory and never saved or sent anywhere.
 
 ## Safety
+
+Alnitak went through a security audit (static analysis, dependency audit, secret scan and manual attack tests). Every finding has a regression test. See [SECURITY.md](SECURITY.md) for the threat model, the accepted risks and how to report a vulnerability. `python scripts/pentest.py` reruns the offensive probes.
 
 - **Applications:** only your own list (`--add-app`), a few built-in aliases and applications the OS reports as installed. Sentences are never run as shell commands.
 - **File organizing:** moves files and never deletes them. It always shows a preview and asks for confirmation. Files modified in the last two minutes, unknown file types, shortcuts and subfolders are left alone. `undo` reverses the last run.
@@ -105,7 +129,7 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 
 ## Roadmap
 
-- v0.5: optional local LLM (Ollama) for sentences the rules do not understand, always-on wake word.
+- v0.6: always-on wake word ("Alnitak, ..."), more skills.
 - Later: tray icon, plugins, installers.
 
 ## License

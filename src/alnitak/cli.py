@@ -130,6 +130,7 @@ def _run_hud(cfg, args) -> int:
     if voice_io is not None:
         voice_io.bind(assistant)
         voice_io.talk.on_state = lambda state: window.post("state", state)
+        window.level_source = lambda: getattr(voice_io.talk, "level", 0.0)
 
         def heard(text: str) -> None:
             window.post("text", f"> {text}")

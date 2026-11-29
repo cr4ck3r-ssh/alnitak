@@ -77,6 +77,24 @@ def apply(m, p):
             m[2][0] * x + m[2][1] * y + m[2][2] * z)
 
 
+def smooth_level(current: float, raw: float) -> float:
+    """Follow the microphone level: rise fast when you speak, fall slowly when you stop."""
+    raw = max(0.0, min(1.0, raw))
+    return current + (raw - current) * (0.6 if raw > current else 0.12)
+
+
+def voice_ring_points(cx: float, cy: float, radius: float, level: float, t: float, n: int = 96):
+    """Flat [x0, y0, x1, y1, ...] of a closed ring whose edge ripples with the voice level."""
+    flat = []
+    for i in range(n + 1):  # n + 1 closes the loop
+        a = 2 * math.pi * i / n
+        ripple = (0.5 * math.sin(3 * a + 4.1 * t) + 0.3 * math.sin(7 * a - 6.3 * t)
+                  + 0.2 * math.sin(11 * a + 9.7 * t))
+        r = radius * (1 + 0.28 * level * ripple)
+        flat.extend((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return flat
+
+
 def split_front_back(points):
     """Split a closed loop of (x, y, z) into the part facing the viewer (z > 0) and the rest.
 
@@ -152,6 +170,8 @@ class Hud:
         scale = max(1.0, self.root.winfo_fpixels("1i") / 96)
         self.size = int(size * scale)
         self.max_alpha = 1.0 if solid else 0.97
+        self.level_source = None  # callable returning the microphone level, 0..1
+        self.voice_level = 0.0
         self.R = self.size * 0.18
         self.frameless = IS_WIN if frameless is None else frameless
         self._events = queue.Queue()
@@ -238,6 +258,8 @@ class Hud:
                 "size": rnd.uniform(0.8, 2.2),
                 "item": c.create_oval(-9, -9, -9, -9, fill="#ffb62e", outline=""),
             })
+        self.voice_glow = c.create_line(-9, -9, -9, -9, fill="#3a2706", width=7, smooth=True)
+        self.voice_ring = c.create_line(-9, -9, -9, -9, fill="#ffd27a", width=2, smooth=True)
         self.core = [c.create_oval(0, 0, 1, 1, fill=BG, outline="") for _ in range(6)]
         self.core_arcs = [c.create_arc(0, 0, 1, 1, style="arc", outline=col, width=2, start=0,
                                        extent=ext)
@@ -330,6 +352,17 @@ class Hud:
 
     # ------------------------------------------------------------ drawing
 
+    def _read_level(self, state: str, t_s: float) -> float:
+        """Microphone level while listening; a gentle synthetic pulse while Alnitak speaks."""
+        if state == "listening" and self.level_source is not None:
+            try:
+                return max(0.0, min(1.0, float(self.level_source())))
+            except Exception:  # noqa: BLE001 - a broken meter must never stop the animation
+                return 0.0
+        if state == "speaking":
+            return 0.28 + 0.22 * abs(math.sin(t_s * 6.1)) * (0.6 + 0.4 * math.sin(t_s * 2.3))
+        return 0.0
+
     def _effective_state(self, now: float) -> str:
         if self._state in ("listening", "thinking"):
             return self._state
@@ -347,13 +380,19 @@ class Hud:
     def _draw(self, t_s: float, now: float) -> None:
         c, cx, cy = self.canvas, self.cx, self.cy
         state = self._effective_state(now)
-        target = ENERGY[state] + (0.18 * math.sin(t_s * 9) if state == "speaking" else 0.0)
+        raw = self._read_level(state, t_s)
+        self.voice_level = smooth_level(self.voice_level, raw)
+        v = self.voice_level
+        if state == "listening":
+            target = 0.5 + 0.5 * v  # the sphere follows the loudness of your voice
+        else:
+            target = ENERGY[state] + (0.18 * math.sin(t_s * 9) if state == "speaking" else 0.0)
         self.energy += (target - self.energy) * 0.08
         e = self.energy
         p = ease_out_cubic(t_s / INTRO_SECONDS)
         if p < 1.0 or t_s < INTRO_SECONDS + 0.1:
             self.root.attributes("-alpha", self.max_alpha * min(1.0, t_s / 0.7))
-        R = self.R * (0.2 + 0.8 * p)
+        R = self.R * (0.2 + 0.8 * p) * (1 + 0.06 * self.voice_level)
         speed = 0.4 * (0.6 + e) + (1 - p) * 4.5
         g = matmul(rot_x(0.42 + 0.1 * math.sin(t_s * 0.3)), rot_y(t_s * speed))
 
@@ -376,14 +415,24 @@ class Hud:
             m = matmul(g, rot_y(particle["spin"] * t_s + particle["phase"]))
             x, y, z = apply(m, particle["p"])
             s = 1.0 / (1.0 - 0.14 * z)
-            px, py = cx + R * x * s, cy - R * y * s
+            jitter = 1 + 0.18 * v * math.sin(t_s * 8 + particle["phase"] * 3)
+            px, py = cx + R * x * s * jitter, cy - R * y * s * jitter
             twinkle = 0.5 + 0.5 * math.sin(t_s * 3 + particle["phase"] * 5)
             size = particle["size"] * (0.7 + 0.5 * e) * (0.8 + 0.4 * z)
             c.coords(particle["item"], px - size, py - size, px + size, py + size)
             c.itemconfigure(particle["item"],
                             fill=mix(DIM, HOT, (0.25 + 0.5 * twinkle) * (0.5 + 0.5 * (z + 1) / 2)))
 
-        pulse = 1 + 0.12 * math.sin(t_s * 2.4) * (0.5 + e) + (1 - p) * 0.9
+        pulse = 1 + 0.12 * math.sin(t_s * 2.4) * (0.5 + e) + (1 - p) * 0.9 + 0.35 * v
+        if v > 0.02:
+            ring = voice_ring_points(cx, cy, R * 1.22, v, t_s)
+            c.coords(self.voice_glow, *ring)
+            c.coords(self.voice_ring, *ring)
+            c.itemconfigure(self.voice_glow, fill=mix(BG_RGB, DEEP, 0.3 + 0.5 * v))
+            c.itemconfigure(self.voice_ring, fill=mix(AMBER, HOT, v))
+        else:
+            c.coords(self.voice_glow, -9, -9, -9, -9)
+            c.coords(self.voice_ring, -9, -9, -9, -9)
         for index, item in enumerate(self.core):
             radius = R * (0.42, 0.31, 0.22, 0.14, 0.085, 0.04)[index] * pulse
             c.coords(item, cx - radius, cy - radius, cx + radius, cy + radius)

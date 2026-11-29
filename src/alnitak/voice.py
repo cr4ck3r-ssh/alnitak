@@ -7,6 +7,7 @@ so the text-only assistant keeps working without them. Install them with
 
 from __future__ import annotations
 
+import math
 import queue
 import re
 import sys
@@ -49,6 +50,13 @@ def require(*modules: str) -> None:
         )
 
 
+def rms_to_level(rms: float) -> float:
+    """Map a microphone RMS (0..1) to 0..1 on a decibel scale: -50 dB is silence, -10 dB is full."""
+    if rms <= 1e-6:
+        return 0.0
+    return max(0.0, min(1.0, (20 * math.log10(rms) + 50) / 40))
+
+
 def is_yes(text: str) -> bool:
     tokens = set(words(fold(text)))
     if tokens & NO_WORDS:
@@ -76,17 +84,20 @@ class Recorder:
     def __init__(self):
         self._chunks = []
         self._stream = None
+        self.level = 0.0  # 0..1, updated from the audio thread while recording
 
     def start(self) -> None:
         import sounddevice as sd
 
         self._chunks = []
+        self.level = 0.0
         self._stream = sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32",
                                       callback=self._callback)
         self._stream.start()
 
     def _callback(self, indata, frames, time_info, status) -> None:
         self._chunks.append(indata.copy())
+        self.level = rms_to_level(float((indata.astype("float64") ** 2).mean() ** 0.5))
 
     def stop(self):
         import numpy as np
@@ -95,6 +106,7 @@ class Recorder:
             self._stream.stop()
             self._stream.close()
             self._stream = None
+        self.level = 0.0
         if not self._chunks:
             return np.zeros(0, dtype="float32")
         return np.concatenate(self._chunks)[:, 0]
@@ -145,6 +157,10 @@ class HotkeyTalk:
             except Exception as exc:  # noqa: BLE001
                 self._queue.put(exc)
 
+    @property
+    def level(self) -> float:
+        return self._recorder.level
+
     def get(self):
         while True:
             try:
@@ -163,6 +179,10 @@ class EnterTalk:
 
     def __init__(self, recorder=None):
         self._recorder = recorder or Recorder()
+
+    @property
+    def level(self) -> float:
+        return self._recorder.level
 
     def get(self):
         try:

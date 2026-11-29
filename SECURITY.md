@@ -21,6 +21,8 @@ week. Fixes are released first and described publicly afterwards.
 | Your browser | Opening an unwanted or crafted address | Only `http`/`https`, no whitespace, no credentials in the address, length limited |
 | Your clipboard | Clipboard hijacking | Alnitak never pastes into other programs. Clipboard text is displayed, not spoken |
 | Your privacy | Audio or text leaves the machine | Everything is local. Audio is recorded only while the talk key is held, processed in memory and never stored. No telemetry. The optional LLM only talks to a loopback address |
+| Your actions | The optional local LLM is tricked (prompt injection) into doing harm | The model sees only what you typed or said, never clipboard, notes, file names or web content. It cannot run anything: it picks one tool from a fixed list, arguments are validated, and the result goes through the normal dispatcher with its confirmations. Tools that could be abused (writing the clipboard, opening arbitrary addresses, closing windows, undo, exit) are not offered. The chosen action is shown before it runs |
+| Your text | The model server is remote, proxied or redirects | Only `localhost`/`127.0.0.1`/`[::1]` is accepted, proxies and redirects are ignored, answers are size-limited and requests time out |
 | Availability | Hostile input crashes or hangs the assistant | Input length limit, bounded timers, no crash on any parse error, regular expressions tested against very large inputs |
 | Your data | Other local users read notes or configuration | On Linux and macOS the data directory is mode 700 and its files 600. On Windows the profile's access control applies |
 
@@ -29,6 +31,7 @@ week. Fixes are released first and described publicly afterwards.
 - **Anything that can write to `~/.alnitak/config.json` can add an application command** that runs when you say its name. That file is as trusted as your own shell profile; protect your account accordingly.
 - **A voice command can be spoken by anything your microphone hears** (a video, another person). Risky actions (organizing files, closing a window) ask for confirmation, but a spoken "yes" is also just a sound. Keep push-to-talk, not an always-listening mode, if that matters to you.
 - The speech model is downloaded from Hugging Face on first use and trusted as published. You can point `--model` at a local folder instead.
+- A small local model can misunderstand you, and it can be steered by what you say to it (for example audio from a video). That is why it can only pick low-impact tools and why risky ones still ask for confirmation.
 - The global push-to-talk hotkey is implemented with `pynput`, which receives key events system-wide. Alnitak only compares them with the talk key and stores nothing. Use `--enter-to-talk` to avoid a global hook.
 - A file can be replaced between Alnitak's last check and the move (a classic race). Exploiting it needs write access to the same folder.
 
