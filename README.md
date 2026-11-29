@@ -153,6 +153,8 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 
 Apache-2.0. See [LICENSE](LICENSE).
 
+Alnitak itself has no runtime dependencies. The optional voice extras (`pip install -e ".[voice]"`) are installed separately and keep their own licenses: faster-whisper, sounddevice and ctranslate2 are MIT, numpy is BSD, pyttsx3 is MPL-2.0 and pynput is LGPL-3.0. None of them is copied into this repository. The Whisper speech models are MIT-licensed and downloaded on first use.
+
 ---
 
 ## Resumen en español
