@@ -2,7 +2,7 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.1, text commands only.** Voice input is planned for v0.2. Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.2, text and push-to-talk voice.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
 
 Alnitak is the left star of Orion's Belt.
 
@@ -33,6 +33,23 @@ alnitak --add-app "My Editor" "code --new-window"
 ```
 
 Requires Python 3.9 or newer. There are no runtime dependencies.
+
+## Voice (push-to-talk)
+
+```bash
+python -m pip install -e ".[voice]"
+alnitak --voice                # hold F9, speak, release
+alnitak --voice --key f8 --model small
+alnitak --voice --enter-to-talk   # no global hotkey: Enter starts and stops recording
+alnitak --voice --no-speak        # do not read replies aloud
+alnitak --list-mics
+```
+
+- **Speech to text:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper), local. The language is detected per phrase among the five supported ones. The model downloads once on first use (about 150 MB for `base`), then works offline. `small` is more accurate in French, Portuguese and German but slower.
+- **Replies:** spoken with the voices installed in your OS (`pyttsx3`). If no voice exists for your language, the default voice reads it. Install the language pack in your OS settings for a proper accent.
+- **Confirmations:** before moving files, Alnitak asks and listens for "yes" or "no". Anything unclear counts as no.
+- **Platform notes:** Linux needs PortAudio and espeak (`sudo apt install libportaudio2 espeak-ng`). macOS asks for Microphone and Input Monitoring permissions for your terminal the first time.
+- Nothing is recorded unless you hold the key. Audio is processed in memory and never saved or sent anywhere.
 
 ## Safety
 
@@ -65,8 +82,7 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 
 ## Roadmap
 
-- v0.2: voice input with a push-to-talk key (`faster-whisper`), voice replies.
-- v0.3: optional local LLM (Ollama) for sentences the rules do not understand.
+- v0.3: optional local LLM (Ollama) for sentences the rules do not understand, always-on wake word.
 - Later: tray icon, plugins, installers.
 
 ## License

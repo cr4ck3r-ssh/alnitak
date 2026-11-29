@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alnitak-assistant"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source desktop assistant: open apps, organize files and take notes in Spanish, English, French, Portuguese and German."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -21,6 +21,13 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "ruff>=0.4"]
+voice = [
+    "sounddevice>=0.4",
+    "numpy",
+    "faster-whisper>=1.0",
+    "pyttsx3>=2.90",
+    "pynput>=1.7",
+]
 
 [project.scripts]
 alnitak = "alnitak.cli:main"

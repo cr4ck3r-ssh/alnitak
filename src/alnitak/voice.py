@@ -1,0 +1,259 @@
+"""Push-to-talk voice front end: hold a key, speak, release.
+
+Heavy dependencies (sounddevice, faster-whisper, pyttsx3, pynput) are imported lazily
+so the text-only assistant keeps working without them. Install them with
+``pip install -e ".[voice]"``.
+"""
+
+from __future__ import annotations
+
+import queue
+import re
+
+from .i18n import YES
+from .intents import LANGS
+from .text import fold, words
+
+SAMPLE_RATE = 16000
+MIN_SECONDS = 0.3
+NO_WORDS = {"no", "non", "nao", "nein", "nope", "cancela", "cancel", "annule", "abbrechen"}
+LANG_NAMES = {
+    "es": ("spanish", "espanol"),
+    "en": ("english",),
+    "fr": ("french", "francais"),
+    "pt": ("portuguese", "portugues"),
+    "de": ("german", "deutsch"),
+}
+
+
+class MissingVoiceDeps(RuntimeError):
+    pass
+
+
+def require(*modules: str) -> None:
+    import importlib
+
+    missing = []
+    for name in modules:
+        try:
+            importlib.import_module(name)
+        except ImportError:
+            missing.append(name)
+    if missing:
+        raise MissingVoiceDeps(
+            "Missing voice dependencies: " + ", ".join(missing)
+            + '. Install them with: python -m pip install -e ".[voice]"'
+        )
+
+
+def is_yes(text: str) -> bool:
+    tokens = set(words(fold(text)))
+    if tokens & NO_WORDS:
+        return False
+    return bool(tokens & {y for y in YES if len(y) > 1})
+
+
+def pick_voice(voices, lang: str):
+    """Return the first installed TTS voice that speaks ``lang`` (or None)."""
+    names = LANG_NAMES.get(lang, ())
+    code = re.compile(rf"(?<![a-z]){lang}[-_]")
+    for voice in voices:
+        langs = getattr(voice, "languages", None) or []
+        decoded = " ".join(
+            item.decode("utf-8", "ignore") if isinstance(item, bytes) else str(item)
+            for item in langs
+        )
+        haystack = fold(f"{voice.name} {voice.id} {decoded}")
+        if code.search(haystack) or any(name in haystack for name in names):
+            return voice
+    return None
+
+
+class Recorder:
+    def __init__(self):
+        self._chunks = []
+        self._stream = None
+
+    def start(self) -> None:
+        import sounddevice as sd
+
+        self._chunks = []
+        self._stream = sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32",
+                                      callback=self._callback)
+        self._stream.start()
+
+    def _callback(self, indata, frames, time_info, status) -> None:
+        self._chunks.append(indata.copy())
+
+    def stop(self):
+        import numpy as np
+
+        if self._stream is not None:
+            self._stream.stop()
+            self._stream.close()
+            self._stream = None
+        if not self._chunks:
+            return np.zeros(0, dtype="float32")
+        return np.concatenate(self._chunks)[:, 0]
+
+
+class HotkeyTalk:
+    """Hold ``key`` anywhere on the system to record (global hotkey via pynput)."""
+
+    def __init__(self, key: str = "f9", recorder=None):
+        from pynput import keyboard
+
+        self.key_name = key
+        self._key = self._parse(keyboard, key)
+        self._recorder = recorder or Recorder()
+        self._queue = queue.Queue()
+        self._recording = False
+        self._listener = keyboard.Listener(on_press=self._press, on_release=self._release)
+        self._listener.daemon = True
+        self._listener.start()
+
+    @staticmethod
+    def _parse(keyboard, name: str):
+        if len(name) == 1:
+            return keyboard.KeyCode.from_char(name.lower())
+        try:
+            return keyboard.Key[name.lower()]
+        except KeyError:
+            raise ValueError(f"unknown key '{name}' (examples: f9, f8, space, caps_lock)") from None
+
+    def _press(self, key) -> None:
+        if key == self._key and not self._recording:
+            try:
+                self._recorder.start()
+                self._recording = True
+            except Exception as exc:  # noqa: BLE001 - surface microphone errors to the main thread
+                self._queue.put(exc)
+
+    def _release(self, key) -> None:
+        if key == self._key and self._recording:
+            self._recording = False
+            try:
+                self._queue.put(self._recorder.stop())
+            except Exception as exc:  # noqa: BLE001
+                self._queue.put(exc)
+
+    def get(self):
+        while True:
+            try:
+                item = self._queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+
+class EnterTalk:
+    """Fallback without global hotkeys: Enter starts recording, Enter stops it."""
+
+    key_name = "Enter"
+
+    def __init__(self, recorder=None):
+        self._recorder = recorder or Recorder()
+
+    def get(self):
+        try:
+            input("[Enter] to start recording... ")
+            self._recorder.start()
+            input("[Enter] to stop. ")
+        except EOFError:
+            return None
+        return self._recorder.stop()
+
+
+class Transcriber:
+    """Speech to text with faster-whisper; language is auto-detected within our five."""
+
+    def __init__(self, model_size: str = "base"):
+        self.model_size = model_size
+        self._model = None
+
+    def _load(self):
+        if self._model is None:
+            from faster_whisper import WhisperModel
+
+            self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
+        return self._model
+
+    def __call__(self, audio, hint: str = "en") -> str:
+        model = self._load()
+        options = {"beam_size": 1, "vad_filter": True}
+        segments, info = model.transcribe(audio, language=None, **options)
+        if info.language not in LANGS or info.language_probability < 0.5:
+            segments, info = model.transcribe(audio, language=hint, **options)
+        return " ".join(segment.text.strip() for segment in segments).strip()
+
+
+class Speaker:
+    def __init__(self):
+        self._engine = None
+
+    def say(self, text: str, lang: str) -> None:
+        if self._engine is None:
+            import pyttsx3
+
+            self._engine = pyttsx3.init()
+        voice = pick_voice(self._engine.getProperty("voices"), lang)
+        if voice is not None:
+            self._engine.setProperty("voice", voice.id)
+        self._engine.say(text)
+        self._engine.runAndWait()
+
+
+class VoiceIO:
+    """Same two methods as ``ConsoleIO`` (say, confirm), driven by voice."""
+
+    def __init__(self, talk, transcriber, speaker=None):
+        self.talk = talk
+        self.transcriber = transcriber
+        self.speaker = speaker
+        self._lang = lambda: "en"
+
+    def bind(self, assistant) -> None:
+        self._lang = lambda: assistant.lang
+
+    def listen(self):
+        """Block until one utterance is transcribed. Returns None on Ctrl+C or end of input."""
+        while True:
+            try:
+                audio = self.talk.get()
+            except (KeyboardInterrupt, EOFError):
+                return None
+            if audio is None:
+                return None
+            if len(audio) < MIN_SECONDS * SAMPLE_RATE:
+                continue
+            text = self.transcriber(audio, self._lang())
+            if text:
+                return text
+
+    def say(self, message: str) -> None:
+        print(message)
+        if self.speaker is not None:
+            spoken = message.strip().splitlines()[0] if message.strip() else ""
+            if spoken:
+                self.speaker.say(spoken, self._lang())
+
+    def confirm(self, prompt: str) -> bool:
+        self.say(prompt.strip())
+        print(f"(hold {self.talk.key_name} and answer yes or no)")
+        answer = self.listen()
+        if answer:
+            print(f"> {answer}")
+        return bool(answer) and is_yes(answer)
+
+
+def run(assistant, io: VoiceIO) -> None:
+    print(f"Hold {io.talk.key_name} to talk. Say 'exit' or press Ctrl+C to quit.")
+    while True:
+        text = io.listen()
+        if text is None:
+            break
+        print(f"> {text}")
+        if not assistant.handle(text):
+            break
