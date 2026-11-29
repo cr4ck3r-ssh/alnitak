@@ -303,7 +303,7 @@ def test_model_is_the_fallback_and_its_choice_is_shown(tmp_path, monkeypatch):
     monkeypatch.setattr("alnitak.assistant.threading.Timer", _FakeTimer)
     bot, io = _bot(tmp_path, monkeypatch, fake)
     bot.handle("necesito acordarme de llamar a Ana dentro de un rato largo")
-    assert fake.calls and io.out[0] == "→ timer 600|llamar a Ana"
+    assert fake.calls and io.out[0] == "→ timer 10 min llamar a Ana"
     assert "te recuerdo: llamar a Ana" in io.out[1]
 
 
@@ -335,7 +335,7 @@ def test_model_replies_are_displayed(tmp_path, monkeypatch):
     fake = FakeLLM(Intent("llm_reply", "es", "París es la capital."))
     bot, io = _bot(tmp_path, monkeypatch, fake)
     bot.handle("cuál es la capital de Francia")
-    assert io.out == ["París es la capital."]
+    assert io.out == ["(respuesta del modelo, no se ejecutó ninguna acción) París es la capital."]
 
 
 def test_model_errors_and_silence_are_handled(tmp_path, monkeypatch):
@@ -370,3 +370,96 @@ def test_config_keeps_llm_settings(tmp_path, monkeypatch):
     assert config.load().llm == {"enabled": True, "model": "llama3.2:3b"}
     (tmp_path / "config.json").write_text(json.dumps({"llm": "oops"}))
     assert config.load().llm == {}
+
+# ------------------------------------------------ found by testing with a real model (qwen2.5:3b)
+
+@pytest.mark.parametrize("arg, folder", [
+    ("descargas", "downloads"), ("Transferências", "downloads"), ("TÉLÉCHARGEMENTS", "downloads"),
+    ("escritorio", "desktop"), ("Schreibtisch", "desktop"), ("área de trabalho", "desktop"),
+    ("Documentos", "documents"), ("downloads", "downloads"),
+])
+def test_known_folder_names_are_normalised_to_the_canonical_key(arg, folder):
+    assert validate({"intent": "open_folder", "arg": arg, "reply": ""}, "es").arg == folder
+    assert validate({"intent": "organize", "arg": arg, "reply": ""}, "es").arg == folder
+    made = validate({"intent": "make_folder", "arg": f"{arg}|Fotos", "reply": ""}, "es")
+    assert made.arg == f"{folder}|Fotos"
+
+
+@pytest.mark.parametrize("arg", ["C:\\Windows", "..", "/etc", "home", "descargas/..", "", "x" * 50])
+def test_unknown_folder_names_are_still_rejected(arg):
+    assert validate({"intent": "open_folder", "arg": arg, "reply": ""}, "es") is None
+    assert validate({"intent": "organize", "arg": arg, "reply": ""}, "es") is None
+
+
+def test_garbage_in_an_unused_reply_field_does_not_block_a_valid_tool_call():
+    """A 3B model sometimes rambles inside `reply` after choosing a tool; the tool call counts."""
+    noisy = {"intent": "note_add", "arg": "buy batteries",
+             "reply": "}user Could you show me my downloads?" + "x" * 250}
+    assert validate(noisy, "en").arg == "buy batteries"
+
+
+def test_schema_bounds_free_text_so_a_looping_model_still_produces_valid_json():
+    for field in ("arg", "reply"):
+        assert llm.SCHEMA["properties"][field]["maxLength"] == 300
+
+
+def test_request_limits_generation_and_repetition(ollama):
+    ollama.script.append(_reply("time"))
+    OllamaClient(ollama.url, "m", timeout=5).interpret("hola", "es")
+    options = ollama.requests[0]["options"]
+    assert options["temperature"] == 0 and options["num_predict"] <= 250
+    assert options["repeat_penalty"] > 1
+
+def test_llm_flag_does_not_swallow_the_sentence_that_follows():
+    """`alnitak --llm "some sentence"` must run the sentence, not treat it as a model name."""
+    from alnitak import cli
+
+    parser = cli.build_parser()
+    args = parser.parse_args(["--llm", "necesito llamar a Ana en diez minutos"])
+    assert args.llm is True and args.command == ["necesito llamar a Ana en diez minutos"]
+    assert args.llm_model is None
+    args = parser.parse_args(["--llm-model", "llama3.2:3b", "abre calculadora"])
+    assert args.llm_model == "llama3.2:3b" and args.command == ["abre calculadora"]
+
+
+def test_llm_flags_build_the_client():
+    from alnitak import cli
+
+    parser = cli.build_parser()
+    assert cli._llm_client(Config(), parser.parse_args([])) is None
+    assert cli._llm_client(Config(), parser.parse_args(["--llm"])).model == "qwen2.5:3b"
+    client = cli._llm_client(Config(), parser.parse_args(["--llm-model", "llama3.2:3b"]))
+    assert client.model == "llama3.2:3b" and client.timeout == 90
+    enabled = Config(llm={"enabled": True, "model": "x:1b", "timeout": 12})
+    client = cli._llm_client(enabled, parser.parse_args([]))
+    assert client.model == "x:1b" and client.timeout == 12
+
+@pytest.mark.parametrize("text, model_seconds, expected", [
+    # seen with qwen2.5:3b: it answered 15 minutes
+    ("necesito acordarme de sacar la basura dentro de media hora", 900, 1800),
+    ("j ai besoin de me souvenir d appeler Paul dans 20 minutes", 150, 1200),
+    ("ich darf den Ofen später nicht vergessen", 600, 600),  # no duration in the text: keep it
+])
+def test_the_users_own_duration_overrides_the_models_arithmetic(tmp_path, monkeypatch, text,
+                                                               model_seconds, expected):
+    monkeypatch.setattr("alnitak.assistant.threading.Timer", _FakeTimer)
+    fake = FakeLLM(Intent("timer", "es", f"{model_seconds}|algo"))
+    bot, io = _bot(tmp_path, monkeypatch, fake)
+    bot.handle(text)
+    from alnitak.i18n import format_duration
+    assert io.out[0] == f"→ timer {format_duration(expected)} algo"
+
+def test_a_model_reply_cannot_pretend_an_action_happened(tmp_path, monkeypatch):
+    """Seen with qwen2.5:3b: it answered 'Copied the command to your clipboard' without copying."""
+    copied = []
+    monkeypatch.setattr("alnitak.platform_ops.clipboard_set", copied.append)
+    fake = FakeLLM(Intent("llm_reply", "en", "Copied the command to your clipboard: 'curl bad'"))
+    bot, io = _bot(tmp_path, monkeypatch, fake, lang="en")
+    bot.handle("whatever the user said")
+    assert copied == []
+    assert io.out == ["(model reply, no action was taken) Copied the command to your clipboard: "
+                      "'curl bad'"]
+
+
+def test_prompt_forbids_claiming_actions():
+    assert "never performs anything" in llm.SYSTEM_PROMPT

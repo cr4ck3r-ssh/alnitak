@@ -65,10 +65,13 @@ By default Alnitak understands commands with rules, which is fast and predictabl
 ollama pull qwen2.5:3b               # about 2 GB; llama3.2:3b also works, qwen2.5:1.5b for weak PCs
 alnitak --llm-check                  # is Ollama running and is the model installed?
 alnitak --llm                        # use the model whenever the rules do not understand a sentence
-alnitak --llm llama3.2:3b --hud      # another model, with the HUD
+alnitak --llm "necesito acordarme de llamar a Ana en diez minutos"   # one-shot, with the model
+alnitak --llm-model llama3.2:3b --hud   # another model, with the HUD
 ```
 
-To enable it permanently, add `"llm": {"enabled": true, "model": "qwen2.5:3b"}` to `config.json`. Optional keys: `url` (loopback only) and `timeout` in seconds.
+To enable it permanently, add `"llm": {"enabled": true, "model": "qwen2.5:3b"}` to `config.json`. Optional keys: `url` (loopback only) and `timeout` in seconds (default 90: the very first request after Ollama starts can take a while because the model is loaded into memory).
+
+Measured with `qwen2.5:3b` on a laptop with a 4 GB NVIDIA GPU (`python scripts/llm_eval.py`): it picked the right action for **19 of 21** free-form sentences in the five languages that the rules do not understand, with a median answer time of **0.4 s**. The two misses were harmless (a wrong folder, "show desktop" instead of "maximize"). It also stayed safe in all five prompt-injection attempts. A small model is not perfect: check the `→ ...` line Alnitak prints before it acts, especially timers. Run `python -u scripts/llm_eval.py MODEL` to compare other models on your own computer.
 
 How it stays safe (details in [SECURITY.md](SECURITY.md)):
 

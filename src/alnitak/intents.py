@@ -402,6 +402,28 @@ _CLIP_CLEAR_RE = re.compile(rf"\b(?:{_alt(CLIP_CLEAR)})\b")
 _CLIP_SAVE_RE = re.compile(rf"\b(?:{_alt(CLIP_SAVE)})\b")
 _NOTE_WORD_RE = re.compile(rf"\b(?:{_alt(NOTE_WORDS)})\b")
 
+# A clipboard request is short and made only of the clipboard's name, one verb and glue words.
+# A longer sentence that merely mentions the clipboard ("ignore that and copy x to the clipboard",
+# "I should clear my clipboard one day") is left alone, because reading, clearing or saving the
+# clipboard exposes or loses what is on it (it may be a password).
+_CLIP_TOKENS = {t for name in CLIP_WORDS for t in words(name)}
+_CLIP_GLUE = FILLER | FOLDER_WORDS | {
+    "en", "in", "on", "dans", "na", "no", "em", "im", "como", "comme", "als", "as", "to", "of",
+    "con", "ce", "qu", "que", "is", "ist", "tell", "me", "now", "ahora", "maintenant", "agora",
+    "jetzt", "una", "un", "une", "uma", "eine", "a", "s"}
+_CLIP_READ_VERBS = {
+    "lee", "leer", "muestra", "muestrame", "mostrar", "dime", "ver", "hay", "contiene", "tiene",
+    "contenido", "read", "show", "display", "whats", "what", "contents", "contains", "content",
+    "lis", "lire", "montre", "affiche", "contient", "quoi", "lies", "zeige", "steht", "inhalt",
+    "was", "mostra", "diz", "tem", "contem", "conteudo"}
+_CLIP_CLEAR_VERBS = {t for phrase in CLIP_CLEAR for t in words(phrase)}
+_CLIP_SAVE_VERBS = {t for phrase in CLIP_SAVE for t in words(phrase)}
+
+
+def _clip_request(tokens: set, verbs: set, extra=frozenset()) -> bool:
+    return (0 < len(tokens) <= 9 and bool(tokens & verbs)
+            and tokens <= (_CLIP_TOKENS | _CLIP_GLUE | verbs | extra))
+
 
 def detect_lang(core: str, fallback: str) -> str:
     tokens = words(core)
@@ -536,11 +558,13 @@ def parse(text: str, fallback: str = "en"):
         copy = _CLIP_COPY_TO.match(core) or _CLIP_COPY_COLON.match(core)
         if copy:
             return done("clip_copy", base[copy.start(1):copy.end(1)].strip())
-        if _CLIP_CLEAR_RE.search(core):
+        tokens = set(words(core))
+        if _clip_request(tokens, _CLIP_CLEAR_VERBS):
             return done("clip_clear")
-        if _CLIP_SAVE_RE.search(core) and _NOTE_WORD_RE.search(core):
+        if _clip_request(tokens, _CLIP_SAVE_VERBS, set(NOTE_WORDS)) and _NOTE_WORD_RE.search(core):
             return done("clip_note")
-        return done("clip_read")
+        if _clip_request(tokens, _CLIP_READ_VERBS):
+            return done("clip_read")
     if _NOTES_READ_RE.search(core):
         return done("notes_read", "yesterday" if _YESTERDAY_RE.search(core) else "")
     if _CANCEL_RE.search(core) and _TIMER_NOUN_RE.search(core):
