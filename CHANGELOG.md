@@ -1,0 +1,78 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/)
+and the project uses [Semantic Versioning](https://semver.org/). Versions before 1.0 may still change
+how commands are understood.
+
+## [Unreleased]
+
+## [0.6.0]
+
+### Added
+- Hands-free **wake word** (`--wake`, opt-in): say "Alnitak, open the calculator" or "Alnitak" and then
+  the command. Fuzzy matching tolerates how speech recognition spells the name. Custom word with
+  `--wake-word`, sensitivity with `--wake-sensitivity`.
+- "Stop listening" pauses the microphone; only the physical talk key resumes it.
+- `● MIC` indicator in the HUD whenever the microphone is watched continuously.
+
+### Security
+- Confirmations are never accepted from the wake-word path; they need the physical talk key.
+- Alnitak ignores the microphone while it speaks, accepts at most ten spoken commands per minute and
+  discards speech that is not addressed to it (nothing is shown, logged or written to disk).
+- `--wake` refuses to start without the global talk key.
+
+## [0.5.0]
+
+### Added
+- Optional **local LLM** through Ollama (`--llm`, `--llm-check`) for sentences the rules do not
+  understand. The chosen action is shown before it runs.
+
+### Security
+- The model sees only what the user said, can only pick from a fixed list of low-impact tools with
+  validated arguments, and is limited to a loopback address with proxies and redirects ignored.
+
+## [0.4.0]
+
+### Added
+- **Holographic HUD** (`--hud`): rotating golden wireframe sphere, rings, particles and a pulsing core
+  that follows the assistant state. The ring and sphere react to the loudness of your voice.
+- Window control: minimize, maximize, close (with confirmation), snap left/right, switch window, show
+  desktop.
+- Clipboard: read, copy, clear and save to a note. Alnitak never pastes into other programs.
+
+## [0.3.0]
+
+### Added
+- File search with "open the first one", web search and opening sites, creating folders, timers and
+  reminders, time and date, yesterday's notes.
+- Natural phrasing ("I would like to open...", "hey Alnitak, can you...", "ich möchte ... öffnen").
+
+## [0.2.0]
+
+### Added
+- **Push-to-talk voice** (`--voice`): faster-whisper speech recognition and the operating system's
+  voices for replies, with spoken confirmations.
+
+## [0.1.0]
+
+### Added
+- First release: open applications and folders, organize files by type (with preview, confirmation and
+  undo), take and read notes, change the volume. Spanish, English, French, Portuguese and German.
+
+## Security audit (before the first public release)
+
+Fixed and covered by regression tests in `tests/test_security.py`:
+
+- Organizing could move files through a symbolic link or junction named like a category folder.
+- Text from the clipboard, notes or file names could carry terminal escape sequences or
+  bidirectional-override characters.
+- Files found by search were opened with a block-list of dangerous types; it is now an allow-list.
+- A huge number in a timer made the assistant crash; input size and durations are now bounded.
+- Folders named like Windows devices (`CON`, `COM1`, `aux.txt`) could be created.
+- The undo log was trusted without validation.
+- One- and two-letter guesses could launch an arbitrary application.
+- Web addresses are validated strictly; the search template can no longer read object attributes.
+- Data files are owner-only on Linux and macOS.
+
+[Unreleased]: https://github.com/OWNER/alnitak/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/OWNER/alnitak/releases/tag/v0.6.0

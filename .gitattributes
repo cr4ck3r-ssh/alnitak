@@ -1,0 +1,5 @@
+# Keep line endings the same on every operating system.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.wav binary

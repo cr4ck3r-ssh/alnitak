@@ -137,6 +137,8 @@ Alnitak went through a security audit (static analysis, dependency audit, secret
 
 ## Development
 
+New here? Read [CONTRIBUTING.md](CONTRIBUTING.md) first (setup, how to add a language or a skill, and the security rules). Changes are listed in [CHANGELOG.md](CHANGELOG.md) and the community rules are in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 ```bash
 python -m pip install -e ".[dev]"
 ruff check .

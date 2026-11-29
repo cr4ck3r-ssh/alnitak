@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not paste private data** (notes, clipboard, file names, tokens).
+        If this is a **security problem**, do not use this form: see SECURITY.md and report it privately.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you said or typed, what you expected and what Alnitak did.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `alnitak --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, Linux (X11), Linux (Wayland), macOS]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      multiple: true
+      options: [Text, HUD, Push-to-talk voice, Wake word, Local LLM]
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language of the command
+      options: [Spanish, English, French, Portuguese, German, Other]
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12.4"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error text or screenshot
+      description: Remove anything private first.

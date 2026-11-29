@@ -1,0 +1,25 @@
+name: Feature or phrase request
+description: A new skill, a language, or a sentence Alnitak should understand
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like Alnitak to do or understand?
+      description: Example sentences in your language help most.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [New skill, Sentence it does not understand, New language, Another operating system, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Could it be misused?
+      description: >
+        Alnitak acts on a person's computer by voice. If the request opens, moves, closes or sends
+        something, say how it should ask for confirmation.
