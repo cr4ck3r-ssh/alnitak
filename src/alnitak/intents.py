@@ -411,10 +411,15 @@ def parse_duration(core: str):
     else:
         for match in _AMOUNT_RE.finditer(core):
             raw = match.group(1)
-            number = float(raw.replace(",", ".")) if raw[0].isdigit() else NUMWORDS[raw]
+            if raw[0].isdigit():
+                if len(raw) > 7:  # absurd amounts are ignored, never converted (no overflow)
+                    continue
+                number = float(raw.replace(",", "."))
+            else:
+                number = NUMWORDS[raw]
             total += number * _UNIT_SECONDS[match.group(2)]
             spans.append(match.span())
-    return (int(total), spans) if spans and total >= 1 else None
+    return (int(min(total, 10**7)), spans) if spans and total >= 1 else None
 
 
 def _strip_edges(tokens: list, junk=FILLER) -> list:

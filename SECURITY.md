@@ -1,0 +1,38 @@
+# Security policy
+
+Alnitak is a local desktop assistant that can open programs, move files and listen to a microphone, so
+security reports are welcome and taken seriously.
+
+## Reporting a vulnerability
+
+Please **do not open a public issue** for a security problem. Use GitHub's private
+"Report a vulnerability" button in the **Security** tab of the repository. Include the version
+(`alnitak --version`), your operating system and the steps to reproduce. Expect a first answer within a
+week. Fixes are released first and described publicly afterwards.
+
+## Threat model
+
+| Asset | Threat | Control |
+|---|---|---|
+| Your programs and files | A mis-heard or hostile sentence runs something | Applications come only from your own list, built-in aliases or the OS's installed-application index. Sentences are never passed to a shell |
+| Your files | Organizing moves things where it should not | Moves only, never deletes. Preview and confirmation first. Refuses drive roots and the home folder. Never moves through a symlink or junction. `undo` validates every entry of its log |
+| Your terminal | Text from files, clipboard or notes carries escape sequences | All output goes through `text.clean` (ANSI/OSC sequences, control and bidirectional-override characters removed) |
+| Your system | Opening a file found by search launches malware | Search results open only from an allow-list of document, image, audio, video and archive types |
+| Your browser | Opening an unwanted or crafted address | Only `http`/`https`, no whitespace, no credentials in the address, length limited |
+| Your clipboard | Clipboard hijacking | Alnitak never pastes into other programs. Clipboard text is displayed, not spoken |
+| Your privacy | Audio or text leaves the machine | Everything is local. Audio is recorded only while the talk key is held, processed in memory and never stored. No telemetry. The optional LLM only talks to a loopback address |
+| Availability | Hostile input crashes or hangs the assistant | Input length limit, bounded timers, no crash on any parse error, regular expressions tested against very large inputs |
+| Your data | Other local users read notes or configuration | On Linux and macOS the data directory is mode 700 and its files 600. On Windows the profile's access control applies |
+
+## Known limits (accepted risks)
+
+- **Anything that can write to `~/.alnitak/config.json` can add an application command** that runs when you say its name. That file is as trusted as your own shell profile; protect your account accordingly.
+- **A voice command can be spoken by anything your microphone hears** (a video, another person). Risky actions (organizing files, closing a window) ask for confirmation, but a spoken "yes" is also just a sound. Keep push-to-talk, not an always-listening mode, if that matters to you.
+- The speech model is downloaded from Hugging Face on first use and trusted as published. You can point `--model` at a local folder instead.
+- The global push-to-talk hotkey is implemented with `pynput`, which receives key events system-wide. Alnitak only compares them with the talk key and stores nothing. Use `--enter-to-talk` to avoid a global hook.
+- A file can be replaced between Alnitak's last check and the move (a classic race). Exploiting it needs write access to the same folder.
+
+## Checks that run on every change
+
+`pytest` (including `tests/test_security.py`, one regression test per audit finding), `ruff`, and
+`scripts/pentest.py`, a set of offensive probes you can run yourself.

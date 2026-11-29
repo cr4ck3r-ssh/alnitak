@@ -17,6 +17,26 @@ def config_path() -> Path:
     return home_dir() / "config.json"
 
 
+def ensure_private_dir(path: Path, force: bool = False) -> None:
+    """Create ``path``; on POSIX make it owner-only when we created it (or ``force``)."""
+    existed = path.exists()
+    path.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix" and (force or not existed):
+        try:
+            os.chmod(path, 0o700)
+        except OSError:
+            pass
+
+
+def write_private(path: Path, text: str, append: bool = False) -> None:
+    """Write a file readable only by its owner (mode 600 on POSIX; the profile ACL on Windows)."""
+    ensure_private_dir(path.parent, force=path.parent == home_dir())
+    flags = os.O_WRONLY | os.O_CREAT | (os.O_APPEND if append else os.O_TRUNC)
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "a" if append else "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
 @dataclass
 class Config:
     language: str = "auto"  # auto | es | en | fr | pt | de
@@ -39,18 +59,20 @@ def load() -> Config:
     if not isinstance(data, dict):
         return Config()
     defaults = Config()
+    search_url = str(data.get("search_url", defaults.search_url))
+    if not search_url.lower().startswith(("http://", "https://")) or "{q}" not in search_url:
+        search_url = defaults.search_url
     return Config(
         language=str(data.get("language", defaults.language)),
         apps=dict(data.get("apps", {})),
         folders=dict(data.get("folders", {})),
         notes_dir=str(data.get("notes_dir", "")),
-        search_url=str(data.get("search_url", defaults.search_url)),
+        search_url=search_url,
     )
 
 
 def save(cfg: Config) -> None:
     path = config_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "language": cfg.language,
         "apps": cfg.apps,
@@ -58,4 +80,4 @@ def save(cfg: Config) -> None:
         "notes_dir": cfg.notes_dir,
         "search_url": cfg.search_url,
     }
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_private(path, json.dumps(payload, indent=2, ensure_ascii=False))

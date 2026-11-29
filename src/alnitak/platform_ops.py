@@ -56,19 +56,32 @@ def user_folder(key: str) -> Path:
     return home / names[key]
 
 
-RISKY_EXTENSIONS = {".exe", ".msi", ".bat", ".cmd", ".com", ".scr", ".ps1", ".psm1", ".vbs",
-                    ".vbe", ".js", ".jse", ".wsf", ".jar", ".sh", ".command", ".app", ".appimage",
-                    ".pkg", ".dmg", ".deb", ".rpm", ".lnk", ".reg", ".dll", ".py", ".apk"}
+SAFE_OPEN_EXTENSIONS = {
+    ".pdf", ".txt", ".md", ".rtf", ".csv", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+    ".odt", ".ods", ".odp", ".epub", ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".heic",
+    ".tiff", ".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".mp4", ".mkv", ".avi", ".mov",
+    ".webm", ".zip",
+}
 
 
 def is_risky_file(path: Path) -> bool:
-    """Programs and scripts are never launched through a search result."""
-    return path.suffix.lower() in RISKY_EXTENSIONS
+    """True unless the file is a plain document, image, audio, video or archive.
+
+    This is an allow-list on purpose: a block-list always misses something (.url, .hta, .msc,
+    .cpl, .chm, macro-enabled Office files, .iso, .svg with scripts, ...). Anything not listed
+    is never launched from a search result.
+    """
+    return path.suffix.lower() not in SAFE_OPEN_EXTENSIONS
 
 
 def open_url(url: str) -> None:
-    if not url.lower().startswith(("http://", "https://")):
-        raise ValueError("only http and https addresses can be opened")
+    from urllib.parse import urlsplit
+
+    if len(url) > 2000 or any(ch.isspace() or ord(ch) < 32 or ch == "\\" for ch in url):
+        raise ValueError("that address contains characters I will not open")
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname or "@" in parts.netloc:
+        raise ValueError("only plain http and https addresses can be opened")
     webbrowser.open(url)
 
 
@@ -260,6 +273,8 @@ def _win_clipboard_api():
     kernel32.GlobalAlloc.restype = ctypes.c_void_p
     kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
     kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalSize.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalSize.restype = ctypes.c_size_t
     kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
     return user32, kernel32
 
@@ -284,7 +299,9 @@ def clipboard_get() -> str:
                 return ""
             pointer = kernel32.GlobalLock(handle)
             try:
-                return ctypes.wstring_at(pointer)
+                # Never trust the terminating NUL: read at most the size of the block.
+                limit = min(kernel32.GlobalSize(handle) // 2, 1_000_000)
+                return ctypes.wstring_at(pointer, limit).split("\0", 1)[0]
             finally:
                 kernel32.GlobalUnlock(handle)
         finally:

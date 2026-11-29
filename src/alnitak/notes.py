@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
+from .config import write_private
+
 
 def _file_for(notes_dir: Path, when: datetime) -> Path:
     return notes_dir / f"{when:%Y-%m-%d}.md"
@@ -12,12 +14,10 @@ def _file_for(notes_dir: Path, when: datetime) -> Path:
 
 def add(notes_dir: Path, text: str, now=None) -> Path:
     when = now or datetime.now()
-    notes_dir.mkdir(parents=True, exist_ok=True)
     path = _file_for(notes_dir, when)
     line = " ".join(text.split())
     header = f"# {when:%Y-%m-%d}\n\n" if not path.exists() else ""
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(f"{header}- {when:%H:%M} {line}\n")
+    write_private(path, f"{header}- {when:%H:%M} {line}\n", append=True)
     return path
 
 

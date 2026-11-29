@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+from .config import write_private
 
 CATEGORIES = {
     "Images": {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".heic", ".tiff"},
@@ -20,6 +23,7 @@ CATEGORIES = {
 IN_PROGRESS = {".crdownload", ".part", ".tmp", ".download", ".partial", ".opdownload"}
 SKIP_NAMES = {"desktop.ini", ".ds_store", "thumbs.db"}
 SKIP_SUFFIXES = {".lnk", ".url", ".webloc", ".desktop"}
+_COPY_SUFFIX = re.compile(r" \(\d+\)$")
 
 
 @dataclass(frozen=True)
@@ -48,8 +52,25 @@ def _free_name(dest: Path, taken: set) -> Path:
     return candidate
 
 
+def check_target(folder: Path) -> Path:
+    """Refuse folders that are too broad to reorganize (drive roots, the home directory)."""
+    resolved = folder.resolve()
+    if resolved == resolved.parent or resolved == Path.home().resolve():
+        raise ValueError("that folder is too broad to organize")
+    return resolved
+
+
+def _contained(directory: Path, parent: Path) -> bool:
+    """True when ``directory`` really lives directly under ``parent`` (no symlink/junction)."""
+    try:
+        return not directory.is_symlink() and directory.resolve().parent == parent.resolve()
+    except OSError:
+        return False
+
+
 def plan(folder: Path, min_age: float = 120, now=None) -> list:
     """List the moves that would be made. Skips unknown types, shortcuts and recent files."""
+    check_target(folder)
     clock = now if now is not None else time.time()
     moves, taken = [], set()
     for item in sorted(folder.iterdir()):
@@ -68,8 +89,8 @@ def plan(folder: Path, min_age: float = 120, now=None) -> list:
         except OSError:
             continue
         target_dir = folder / category
-        if target_dir.exists() and not target_dir.is_dir():
-            continue
+        if target_dir.exists() and (not target_dir.is_dir() or not _contained(target_dir, folder)):
+            continue  # a file, symlink or junction named like a category: never move through it
         dest = _free_name(target_dir / item.name, taken)
         taken.add(dest)
         moves.append(Move(item, dest))
@@ -80,12 +101,26 @@ def apply(moves: list, log_path: Path) -> int:
     """Perform the moves and record them so they can be undone."""
     done = []
     for move in moves:
-        move.dest.parent.mkdir(parents=True, exist_ok=True)
+        folder = move.src.parent
+        if not _contained(move.dest.parent, folder) and move.dest.parent.exists():
+            continue
+        move.dest.parent.mkdir(exist_ok=True)
+        if not _contained(move.dest.parent, folder) or move.dest.exists():
+            continue  # re-checked right before moving
         shutil.move(str(move.src), str(move.dest))
         done.append({"src": str(move.src), "dest": str(move.dest)})
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    log_path.write_text(json.dumps(done, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_private(log_path, json.dumps(done, indent=2, ensure_ascii=False))
     return len(done)
+
+
+def _valid_entry(src: Path, dest: Path) -> bool:
+    """An undo entry must look exactly like something ``apply`` could have produced."""
+    return (
+        dest.parent.parent == src.parent
+        and dest.parent.name in CATEGORIES
+        and dest.suffix == src.suffix
+        and (dest.stem == src.stem or _COPY_SUFFIX.sub("", dest.stem) == src.stem)
+    )
 
 
 def undo(log_path: Path) -> int:
@@ -94,9 +129,14 @@ def undo(log_path: Path) -> int:
     except (OSError, ValueError):
         return 0
     restored = 0
-    for entry in reversed(entries):
-        src, dest = Path(entry["src"]), Path(entry["dest"])
-        if dest.exists() and not src.exists():
+    for entry in reversed(entries if isinstance(entries, list) else []):
+        try:
+            src, dest = Path(entry["src"]), Path(entry["dest"])
+        except (KeyError, TypeError):
+            continue
+        if not _valid_entry(src, dest):
+            continue  # a tampered log must never move files to arbitrary places
+        if dest.exists() and not src.exists() and _contained(dest.parent, src.parent):
             shutil.move(str(dest), str(src))
             restored += 1
             try:

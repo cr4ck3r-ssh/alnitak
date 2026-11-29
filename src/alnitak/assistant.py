@@ -14,9 +14,13 @@ from .apps import resolve
 from .config import Config, home_dir
 from .i18n import YES, format_date, format_duration, format_time, system_lang, t
 from .intents import LANGS, Intent, parse
-from .text import fold
+from .text import clean, fold
 
 MAX_TIMER_SECONDS = 24 * 3600
+MAX_TIMERS = 50
+MAX_INPUT_CHARS = 2000
+_RESERVED = {"con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10)),
+             *(f"lpt{n}" for n in range(1, 10))}
 _BAD_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
@@ -24,11 +28,11 @@ class ConsoleIO:
     """Terminal front end. A voice front end can implement the same two methods."""
 
     def say(self, message: str) -> None:
-        print(message)
+        print(clean(message))
 
     def confirm(self, prompt: str) -> bool:
         try:
-            answer = input(prompt)
+            answer = input(clean(prompt))
         except EOFError:
             return False
         return fold(answer).strip(" .!") in YES
@@ -59,16 +63,16 @@ class Assistant:
         """Process one command. Returns False when the user asked to quit."""
         if not text.strip():
             return True
-        intent = parse(text, self.lang)
-        if intent is None:
-            self.say("unknown")
-            return True
-        if self._auto_lang:
-            self.lang = intent.lang
         try:
+            intent = parse(text, self.lang) if len(text) <= MAX_INPUT_CHARS else None
+            if intent is None:
+                self.say("unknown")
+                return True
+            if self._auto_lang:
+                self.lang = intent.lang
             return self._dispatch(intent)
-        except Exception as exc:  # noqa: BLE001 - report every failure to the user
-            self.say("error", err=exc)
+        except Exception as exc:  # noqa: BLE001 - report every failure, never crash the loop
+            self.say("error", err=clean(str(exc)))
             return True
 
     def close(self) -> None:
@@ -97,7 +101,7 @@ class Assistant:
             platform_ops.open_url(arg)
             self.say("url_opened", url=arg)
         elif name == "web_search":
-            url = self.cfg.search_url.format(q=quote_plus(arg))
+            url = self.cfg.search_url.replace("{q}", quote_plus(arg))
             platform_ops.open_url(url)
             self.say("web_opened", query=arg)
         elif name == "find":
@@ -190,7 +194,7 @@ class Assistant:
             return
         self.say("find_header", n=len(self.last_results))
         for number, path in enumerate(self.last_results, 1):
-            self.io.say(f"  {number}. {path.name}   ({path.parent})")
+            self.io.say(clean(f"  {number}. {path.name}   ({path.parent})"))
         self.say("find_hint")
 
     def _open_result(self, number: int) -> None:
@@ -206,8 +210,8 @@ class Assistant:
 
     def _make_folder(self, arg: str) -> None:
         key, _, raw_name = arg.partition("|")
-        name = _BAD_NAME_CHARS.sub("", raw_name).strip(" .")[:100]
-        if not name:
+        name = _BAD_NAME_CHARS.sub("", clean(raw_name)).strip(" .")[:100]
+        if not name or name.split(".")[0].strip().lower() in _RESERVED:
             self.say("folder_need_name")
             return
         path = self._folder(key) / name
@@ -243,6 +247,9 @@ class Assistant:
     def _timer(self, arg: str) -> None:
         seconds_text, _, message = arg.partition("|")
         seconds = max(1, min(int(seconds_text), MAX_TIMER_SECONDS))
+        self._timers = [timer for timer in self._timers if timer.is_alive()]
+        if len(self._timers) >= MAX_TIMERS:
+            raise OSError("too many active timers")
         timer = threading.Timer(seconds, self._fire, args=(message,))
         timer.daemon = True
         timer.start()

@@ -31,6 +31,8 @@ def resolve(query: str, user_apps: dict, catalog: dict):
         lambda name: name.startswith(q),
         lambda name: all(w in words(name) for w in words(q)),
     ):
+        if len(q) < 3:
+            break  # a one- or two-letter guess must not launch whatever matches first
         matches = [entry for name, entry in catalog.items() if tier(name)]
         if matches:
             return min(matches, key=lambda entry: len(entry.name))

@@ -15,7 +15,7 @@ import time
 
 from .i18n import YES
 from .intents import LANGS
-from .text import fold, words
+from .text import clean, fold, words
 
 SAMPLE_RATE = 16000
 MIN_SECONDS = 0.3
@@ -222,7 +222,8 @@ class Speaker:
                 voice = pick_voice(engine.getProperty("voices"), lang)
                 if voice is not None:
                     engine.setProperty("voice", voice.id)
-                engine.say(text)
+                # SAPI reads <tags> as markup; spoken text must never be interpreted as such
+                engine.say(text.replace("<", " ").replace(">", " "))
                 engine.runAndWait()
             except Exception as exc:  # noqa: BLE001 - speech is best effort
                 print(f"(speech error: {exc})", file=sys.stderr)
@@ -265,6 +266,7 @@ class VoiceIO:
                 return text
 
     def say(self, message: str) -> None:
+        message = clean(message)
         print(message)
         if self.speaker is not None:
             spoken = message.strip().splitlines()[0] if message.strip() else ""

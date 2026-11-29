@@ -18,6 +18,7 @@ import threading
 import time
 
 from .i18n import t
+from .text import clean
 
 IS_WIN = sys.platform.startswith("win")
 
@@ -436,6 +437,7 @@ class GuiIO:
         self.hud, self.voice = hud, voice
 
     def say(self, message: str) -> None:
+        message = clean(message)
         self.hud.post("text", message)
         first = message.strip().splitlines()[0] if message.strip() else ""
         self.hud.post("speak", min(8.0, 0.5 + 0.045 * len(first)))
