@@ -18,6 +18,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
@@ -66,6 +67,9 @@ Guidance:
 - "remind me ... in <time>" is always timer. Convert the time to seconds exactly: 1 minute = 60,
   1 hour = 3600, a quarter of an hour = 900, half an hour = 1800, an hour and a half = 5400.
 - Questions about today's date or the current time use the date and time tools, never reply.
+- If the user names a program or app (calculator, Spotify, Chrome, the browser, notepad) and wants
+  to use it, that is open_app with its name, even without the word "open". Never answer that an
+  app cannot be opened: Alnitak checks whether it exists.
 - Use reply only for general knowledge questions or chat. Keep it to one or two sentences.
 - A reply never performs anything. Never write that you copied, opened, deleted, sent, closed or
   changed something. If the request is not one of the tools, use none and say it is not possible.
@@ -81,6 +85,8 @@ quero abrir a pasta de baixados => {"intent": "open_folder", "arg": "downloads",
 the oven needs checking in 90 seconds => {"intent": "timer", "arg": "90|check the oven", "reply": ""}
 rappelle-moi dans trois quarts d'heure de sortir le pain => {"intent": "timer", "arg": "2700|sortir le pain", "reply": ""}
 em duas horas tenho que sair => {"intent": "timer", "arg": "7200|sair", "reply": ""}
+a calculator please => {"intent": "open_app", "arg": "calculator", "reply": ""}
+necesito el bloc de notas => {"intent": "open_app", "arg": "bloc de notas", "reply": ""}
 make this window as big as possible => {"intent": "window", "arg": "maximize", "reply": ""}
 get this window out of my way => {"intent": "window", "arg": "minimize", "reply": ""}
 which day of the week is it => {"intent": "date", "arg": "", "reply": ""}
@@ -195,7 +201,14 @@ class OllamaClient:
             with _OPENER.open(request, timeout=self.timeout) as response:
                 raw = response.read(MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as exc:
-            raise LLMError(f"the model server answered HTTP {exc.code}") from None
+            detail = ""
+            try:
+                body = json.loads(exc.read(2048) or b"{}")
+                detail = clean(str(body.get("error", "")))[:200] if isinstance(body, dict) else ""
+            except (ValueError, OSError):
+                pass
+            message = f"the model server answered HTTP {exc.code}"
+            raise LLMError(f"{message}: {detail}" if detail else message) from None
         except (urllib.error.URLError, OSError, TimeoutError) as exc:
             raise LLMError(f"cannot reach the local model at {self.url}: {exc}") from None
         if len(raw) > MAX_RESPONSE_BYTES:
@@ -207,6 +220,17 @@ class OllamaClient:
         if not isinstance(data, dict):
             raise LLMError("unexpected answer from the model server")
         return data
+
+    def _chat(self, body: dict) -> dict:
+        """POST /api/chat, retrying once on a transient server error (seen right after Ollama
+        reloads a model that had been unloaded for being idle)."""
+        try:
+            return self._request("/api/chat", body)
+        except LLMError as exc:
+            if not any(f"HTTP {code}" in str(exc) for code in (500, 502, 503)):
+                raise
+            time.sleep(0.5)
+            return self._request("/api/chat", body)
 
     def models(self) -> list:
         data = self._request("/api/tags")
@@ -226,12 +250,12 @@ class OllamaClient:
             ],
         }
         try:
-            data = self._request("/api/chat", body)
+            data = self._chat(body)
         except LLMError as exc:
             if "HTTP 400" not in str(exc):
                 raise
             body["format"] = "json"  # older Ollama without schema-constrained output
-            data = self._request("/api/chat", body)
+            data = self._chat(body)
         message = data.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str):

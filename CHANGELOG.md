@@ -6,6 +6,21 @@ how commands are understood.
 
 ## [Unreleased]
 
+### Fixed (found in the first real voice test)
+- Saying "Alnitak" and then the command often lost the command: the spoken "Yes?" muted the
+  microphone exactly while the person went on. The acknowledgement is now visual only, and a
+  natural pause of up to about one second no longer splits "Alnitak, ... open the calculator".
+- Replies came in English on a Windows set to English even when the user spoke Spanish. The
+  language of the sentence now decides, also for the local LLM, and language detection knows more
+  everyday words (and no longer counts the ambiguous "a" as English).
+- The local model answered "the calculator cannot be opened" instead of opening it. Its prompt now
+  says to open any app the user names, with examples.
+- A typo or mis-heard app name ("calcualtor", "spotfy") now finds the app, but only among names
+  that were already allowed, only for 5+ letters and never when two apps are equally close.
+  "navigator" is a browser alias.
+- An occasional HTTP 500 from Ollama right after it reloads an idle model is retried once, and
+  Ollama's own error text is shown.
+
 ## [0.6.1]
 
 ### Added

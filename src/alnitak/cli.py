@@ -9,6 +9,7 @@ import threading
 
 from . import __version__, config
 from .assistant import Assistant, ConsoleIO, banner
+from .i18n import t
 from .intents import LANGS
 from .llm import DEFAULT_MODEL, DEFAULT_URL, LLMError, OllamaClient
 
@@ -114,9 +115,13 @@ def _start_wake(cfg, args, voice_io, assistant, commands, window=None):
 
     def on_event(kind: str, text: str = "") -> None:
         if kind == "ack":
+            # Visual only. Speaking "Yes?" muted the microphone exactly while the person went on
+            # with the command ("Alnitak, ... open the calculator"), so the command was lost.
             if window is not None:
                 window.post("state", "listening")
-            assistant.say("wake_ack")
+                window.post("text", t("wake_ack", assistant.lang))
+            else:
+                print(t("wake_ack", assistant.lang))
         elif kind == "followup_end" and window is not None:
             window.post("state", "idle")
         elif kind == "limit":

@@ -217,9 +217,46 @@ def test_unusable_answers_give_none(ollama, script):
     (("status", 500), "HTTP 500"), (("huge",), "too large"), (("json", b"<html>"), "not JSON"),
 ])
 def test_server_problems_raise_llm_error(ollama, script, text):
-    ollama.script.append(script)
+    ollama.script.extend([script, script])  # a 500 is retried once, so it must happen twice
     with pytest.raises(LLMError, match=text):
         OllamaClient(ollama.url, "m", timeout=5).interpret("hola", "es")
+
+
+def test_a_single_transient_500_is_retried(ollama):
+    ollama.script.extend([("status", 500), _reply("time")])
+    assert OllamaClient(ollama.url, "m", timeout=5).interpret("hola", "es").name == "time"
+    assert len(ollama.requests) == 2
+
+
+def test_server_error_text_is_shown_but_cleaned_and_bounded(ollama):
+    ollama.script.extend([("status", 500), ("status", 500)])
+    with pytest.raises(LLMError) as info:
+        OllamaClient(ollama.url, "m", timeout=5).interpret("hola", "es")
+    assert "HTTP 500: nope" in str(info.value)
+
+
+def test_client_errors_are_not_retried(ollama):
+    ollama.script.extend([("status", 404), _reply("time")])
+    with pytest.raises(LLMError, match="HTTP 404"):
+        OllamaClient(ollama.url, "m", timeout=5).interpret("hola", "es")
+    assert len(ollama.requests) == 1
+
+
+def test_model_is_asked_in_the_language_spoken_not_the_windows_language(tmp_path, monkeypatch):
+    """Seen in the first real voice test: Windows is en-US, the user spoke Spanish, the model
+    answered in English."""
+    monkeypatch.setenv("ALNITAK_HOME", str(tmp_path))
+    monkeypatch.setattr("alnitak.assistant.system_lang", lambda: "en")
+    fake = FakeLLM(None)
+    bot = Assistant(Config(), FakeIO(), catalog={}, llm=fake)  # language "auto"
+    bot.handle("necesito la calculadora por favor ahora mismo")
+    assert fake.calls[0][1] == "es"
+    assert bot.lang == "es"
+
+
+def test_prompt_tells_the_model_to_open_named_apps():
+    assert "open_app with its name" in llm.SYSTEM_PROMPT
+    assert '"arg": "calculator"' in llm.SYSTEM_PROMPT
 
 
 def test_timeout_and_unreachable_server(ollama):

@@ -13,7 +13,7 @@ from . import __version__, finder, notes, organizer, platform_ops
 from .apps import resolve
 from .config import Config, home_dir
 from .i18n import YES, format_date, format_duration, format_time, system_lang, t
-from .intents import LANGS, Intent, parse, parse_duration
+from .intents import LANGS, Intent, detect_lang, parse, parse_duration
 from .llm import LLMError
 from .text import clean, fold
 
@@ -70,6 +70,8 @@ class Assistant:
         try:
             intent = parse(text, self.lang) if len(text) <= MAX_INPUT_CHARS else None
             if intent is None and self.llm is not None and len(text) <= MAX_INPUT_CHARS:
+                if self._auto_lang:  # answer in the language spoken, not the Windows language
+                    self.lang = detect_lang(fold(text), self.lang)
                 try:
                     intent = self.llm.interpret(text, self.lang)
                 except LLMError as exc:

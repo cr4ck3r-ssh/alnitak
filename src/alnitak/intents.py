@@ -314,20 +314,22 @@ VOCAB = {
     "es": "abre abrir ejecuta lanza inicia anota apunta mis las los el descargas escritorio "
           "documentos carpeta sube baja volumen silencia deshaz deshacer ordena organiza por "
           "favor nota notas una un hoy busca hora fecha crea temporizador recuerdame quiero "
-          "ayer",
+          "ayer necesito porfa del para con puedes tengo dame pon",
     "en": "open launch start run note notes take organize organise sort tidy downloads desktop "
-          "documents folder volume up down mute undo the my a an please today find search "
+          "documents folder volume up down mute undo the my an please today find search "
           "time date create timer remind want yesterday",
     "fr": "ouvre ouvrir lance demarre notez notes organise range trie telechargements bureau "
           "dossier monte baisse diminue augmente muet annule annuler le la les mon mes une "
-          "plait vous cherche heure cree minuteur rappelle veux hier",
+          "plait vous cherche heure cree minuteur rappelle veux hier je voudrais est trop moi "
+          "musique fenetre",
     "pt": "abre abrir inicia executa anota nota notas organiza ordena arruma transferencias "
           "area trabalho pasta sobe baixa aumenta diminui silencia mudo desfaz desfazer o os as "
-          "meu minha minhas uma por favor hoje procura horas data cria lembra quero ontem",
+          "meu minha minhas uma por favor hoje procura horas data cria lembra quero ontem preciso "
+          "voce janela",
     "de": "offne oeffne starte notiere notiz notizen organisiere sortiere ordne aufraumen raume "
           "herunterladen schreibtisch dokumente ordner lautstarke lauter leiser stumm "
           "ruckgangig der die das mein meine bitte heute suche uhrzeit datum erstelle "
-          "erinnere mochte gestern",
+          "erinnere mochte gestern ich brauche den mir mich zu ist fenster rechner",
 }
 _VOCAB = {lang: set(text.split()) for lang, text in VOCAB.items()}
 

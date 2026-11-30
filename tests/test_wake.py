@@ -251,3 +251,51 @@ def test_wake_requires_the_physical_key():
     args = cli.build_parser().parse_args(["--wake"])
     cli._check_wake(args)
     assert args.voice is True and args.wake_sensitivity == 1.0
+
+
+def test_a_short_pause_after_the_wake_word_does_not_split_the_sentence():
+    """'Alnitak, ... abre la calculadora' with a natural 0.8 s pause must stay one utterance."""
+    segmenter = Segmenter()
+    pause_blocks = int(0.8 / segmenter.block_s)
+    levels = [0.05] * 10 + [0.8] * 8 + [0.05] * pause_blocks + [0.8] * 15 + [0.05] * 25
+    assert len(_feed(segmenter, levels)) == 1
+
+
+def test_bare_wake_word_is_acknowledged_without_speaking(monkeypatch):
+    """Speaking 'Yes?' muted the microphone while the person went on with the command."""
+    import queue as queue_module
+
+    spoken = []
+
+    class FakeSpeaker:
+        busy = False
+
+        def say(self, *args):
+            spoken.append(args)
+
+    class FakeTalk:
+        key_name = "F9"
+        on_state = None
+
+    class FakeVoiceIO:
+        transcriber = staticmethod(lambda *a, **k: "")
+        speaker = FakeSpeaker()
+        talk = FakeTalk()
+
+    class FakeWindow:
+        def __init__(self):
+            self.posts = []
+            self.wake_word = "alnitak"
+
+        def post(self, kind, value=None):
+            self.posts.append((kind, value))
+
+    monkeypatch.setattr(WakeListener, "start", lambda self: None)
+    args = cli.build_parser().parse_args(["--wake"])
+    io = FakeIO()
+    bot = Assistant(Config(language="es"), io, catalog={})
+    window = FakeWindow()
+    listener = cli._start_wake(Config(), args, FakeVoiceIO(), bot, queue_module.Queue(), window)
+    listener.interpret("Alnitak")
+    assert ("text", "Dime.") in window.posts and ("state", "listening") in window.posts
+    assert spoken == [] and io.out == []  # nothing was said aloud
