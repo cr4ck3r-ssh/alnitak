@@ -2,7 +2,11 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.6, text, HUD, push-to-talk voice, wake word and an optional local LLM.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.6.1, text, HUD, push-to-talk voice, wake word and an optional local LLM.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+
+<p align="center">
+  <img src="docs/images/hud.gif" width="320" alt="Alnitak's holographic HUD: a golden wireframe sphere whose ring ripples while you speak">
+</p>
 
 Alnitak is the left star of Orion's Belt.
 
@@ -54,6 +58,10 @@ alnitak --hud --solid         # opaque background instead of a floating sphere
 ```
 
 A rotating wireframe sphere with tilted rings, orbiting particles and a pulsing core appears when Alnitak starts. It changes with the state (standing by, listening, processing, responding) and shows each reply. On Windows the window is borderless and the sphere floats over your desktop: drag it with the mouse, close it with `Esc` or the `×`. On Linux and macOS it uses a normal window. Confirmations show Yes/No buttons. Pure `tkinter`, no extra dependencies (Linux: `sudo apt install python3-tk`).
+
+| Standing by | Listening to your voice | Wake word armed |
+|:---:|:---:|:---:|
+| <img src="docs/images/hud.png" width="240" alt="Standing by"> | <img src="docs/images/hud-voice.png" width="240" alt="The ring ripples with the loudness of your voice"> | <img src="docs/images/hud-wake.png" width="240" alt="Wake word mode with the MIC indicator"> |
 
 With `--hud --voice` the sphere follows your voice: while you hold the talk key, a bright ring ripples around it and the sphere and core swell with the loudness of the microphone. While Alnitak answers, the ring pulses softly.
 
