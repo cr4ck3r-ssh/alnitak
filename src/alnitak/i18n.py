@@ -417,6 +417,13 @@ M = {
     "llm_understood": {
         "es": "→ {what}", "en": "→ {what}", "fr": "→ {what}", "pt": "→ {what}", "de": "→ {what}",
     },
+    "llm_said": {
+        "es": "(respuesta del modelo, no se ejecutó ninguna acción) {text}",
+        "en": "(model reply, no action was taken) {text}",
+        "fr": "(réponse du modèle, aucune action effectuée) {text}",
+        "pt": "(resposta do modelo, nenhuma ação foi executada) {text}",
+        "de": "(Antwort des Modells, es wurde nichts ausgeführt) {text}",
+    },
     "llm_failed": {
         "es": "No pude consultar el modelo local: {err}",
         "en": "I could not reach the local model: {err}",

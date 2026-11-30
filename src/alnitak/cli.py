@@ -22,9 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="register an application the assistant may open")
     parser.add_argument("--list-apps", action="store_true", help="list detected applications")
     llm = parser.add_argument_group("local LLM (optional, needs Ollama running on this computer)")
-    llm.add_argument("--llm", nargs="?", const="", metavar="MODEL",
-                     help=f"understand free-form sentences with a local model "
-                          f"(default {DEFAULT_MODEL})")
+    llm.add_argument("--llm", action="store_true",
+                     help="understand free-form sentences with a local model")
+    llm.add_argument("--llm-model", metavar="MODEL",
+                     help=f"which Ollama model to use (default {DEFAULT_MODEL}); implies --llm")
     llm.add_argument("--llm-check", action="store_true", help="test the connection to Ollama")
     hud = parser.add_argument_group("HUD")
     hud.add_argument("--hud", action="store_true",
@@ -52,15 +53,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _llm_client(cfg, args):
     settings = dict(cfg.llm)
-    if args.llm is not None:
+    if args.llm or args.llm_model:
         settings["enabled"] = True
-        if args.llm:
-            settings["model"] = args.llm
+        if args.llm_model:
+            settings["model"] = args.llm_model
     if not settings.get("enabled"):
         return None
     return OllamaClient(str(settings.get("url", DEFAULT_URL)),
                         str(settings.get("model", DEFAULT_MODEL)),
-                        float(settings.get("timeout", 30)))
+                        float(settings.get("timeout", 90)))
 
 
 def _make_assistant(cfg, args, io):
@@ -70,8 +71,8 @@ def _make_assistant(cfg, args, io):
 def _llm_check(cfg, args) -> int:
     settings = dict(cfg.llm)
     client = OllamaClient(str(settings.get("url", DEFAULT_URL)),
-                          args.llm or str(settings.get("model", DEFAULT_MODEL)),
-                          float(settings.get("timeout", 30)))
+                          args.llm_model or str(settings.get("model", DEFAULT_MODEL)),
+                          float(settings.get("timeout", 90)))
     names = client.models()
     listing = ", ".join(names) or "none"
     print(f"Ollama answers at {client.url}. Installed models: {listing}")

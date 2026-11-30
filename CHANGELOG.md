@@ -6,6 +6,12 @@ how commands are understood.
 
 ## [Unreleased]
 
+### Changed
+- The local LLM was tested with a real model (qwen2.5:3b). Few-shot examples in its prompt raised the right-action rate from 10/21 to 19/21 on sentences the rules miss. Its answer fields are now length-bounded so a model that starts repeating itself still returns valid JSON, folder names in any of the five languages are normalised to the canonical key, and the default timeout is 90 s. The line printed before a model-chosen action now shows timers in minutes.
+
+### Added
+- scripts/llm_eval.py: accuracy, latency and prompt-injection check for any Ollama model.
+
 ## [0.6.0]
 
 ### Added

@@ -13,7 +13,7 @@ from . import __version__, finder, notes, organizer, platform_ops
 from .apps import resolve
 from .config import Config, home_dir
 from .i18n import YES, format_date, format_duration, format_time, system_lang, t
-from .intents import LANGS, Intent, parse
+from .intents import LANGS, Intent, parse, parse_duration
 from .llm import LLMError
 from .text import clean, fold
 
@@ -75,8 +75,9 @@ class Assistant:
                 except LLMError as exc:
                     self.say("llm_failed", err=clean(str(exc)))
                     return True
+                intent = self._check_model_numbers(intent, text)
                 if intent is not None and intent.name != "llm_reply":
-                    self.say("llm_understood", what=f"{intent.name} {intent.arg}".strip())
+                    self.say("llm_understood", what=self._describe(intent))
             if intent is None:
                 self.say("unknown")
                 return True
@@ -104,7 +105,8 @@ class Assistant:
             self.say("help_more")
             self.say("help_more2")
         elif name == "llm_reply":
-            self.io.say(clean(arg))
+            # Marked as the model's words: a reply never performed an action, whatever it claims.
+            self.say("llm_said", text=clean(arg))
         elif name == "open_app":
             self._open_app(arg)
         elif name == "open_folder":
@@ -236,6 +238,28 @@ class Assistant:
             return
         path.mkdir()
         self.say("folder_created", path=path)
+
+    @staticmethod
+    def _check_model_numbers(intent, text: str):
+        """Small models choose well but count badly. When the user's own words contain a
+        duration the rules can read ("media hora", "20 minutos"), that value wins over the
+        model's arithmetic."""
+        if intent is None or intent.name != "timer":
+            return intent
+        measured = parse_duration(fold(text))
+        if measured is None:
+            return intent
+        seconds = max(1, min(measured[0], MAX_TIMER_SECONDS))
+        message = intent.arg.partition("|")[2]
+        return Intent(intent.name, intent.lang, f"{seconds}|{message}")
+
+    @staticmethod
+    def _describe(intent: Intent) -> str:
+        """What the model chose, in words a person can check (a timer shows minutes)."""
+        if intent.name == "timer":
+            seconds, _, message = intent.arg.partition("|")
+            return f"timer {format_duration(int(seconds))} {message}".strip()
+        return f"{intent.name} {intent.arg}".strip()
 
     def _wake(self, name: str) -> None:
         control = self.wake_control

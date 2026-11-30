@@ -110,6 +110,7 @@ def test_phrases_that_must_not_trigger_new_skills(text):
 def test_parse_duration():
     assert parse_duration("en 10 minutos")[0] == 600
     assert parse_duration("media hora")[0] == 1800
+    assert parse_duration("dentro de media hora")[0] == 1800
     assert parse_duration("1 hour 15 min")[0] == 4500
     assert parse_duration("2h")[0] == 7200
     assert parse_duration("dentro de diez minutos")[0] == 600
