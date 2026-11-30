@@ -65,7 +65,7 @@ class Segmenter:
     """Cuts a stream of audio blocks into utterances using loudness only (no model)."""
 
     def __init__(self, block_s: float = BLOCK / SAMPLE_RATE, min_level: float = 0.25,
-                 rise: float = 0.2, min_speech: float = 0.25, end_silence: float = 0.7,
+                 rise: float = 0.2, min_speech: float = 0.25, end_silence: float = 1.0,
                  max_s: float = 8.0, preroll: float = 0.3):
         self.block_s, self.min_level, self.rise = block_s, min_level, rise
         self.min_speech, self.end_silence, self.max_s = min_speech, end_silence, max_s

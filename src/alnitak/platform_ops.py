@@ -101,7 +101,8 @@ BUILTIN_ALIASES = {
     "calculator": ["calculadora", "calculator", "calculatrice", "rechner", "taschenrechner"],
     "notepad": ["bloc de notas", "notepad", "editor de texto", "text editor", "bloc notes",
                 "editeur de texte", "bloco de notas", "texteditor"],
-    "browser": ["navegador", "browser", "navigateur", "webbrowser"],
+    "browser": ["navegador", "browser", "navigateur", "webbrowser", "navigator", "web browser",
+                "navegador web", "navegador de internet"],
 }
 
 

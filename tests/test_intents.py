@@ -65,6 +65,27 @@ def test_language_detection(text, lang):
     assert parse(text, "en").lang == lang
 
 
+@pytest.mark.parametrize(
+    "text, lang",
+    [
+        # found in the first real voice test (Windows in English, user speaking Spanish)
+        ("necesito la calculadora", "es"),
+        ("una calculadora porfa", "es"),
+        ("dame la hora", "es"),
+        ("je voudrais la musique", "fr"),
+        ("la musique est trop forte", "fr"),
+        ("quero a calculadora", "pt"),
+        ("preciso da calculadora", "pt"),
+        ("ich brauche den Rechner", "de"),
+    ],
+)
+def test_language_detection_for_sentences_the_rules_do_not_handle(text, lang):
+    from alnitak.intents import detect_lang
+    from alnitak.text import fold
+
+    assert detect_lang(fold(text), "en") == lang
+
+
 def test_unknown_sentence_returns_none():
     assert parse("qué tal el clima de mañana", "es") is None
     assert parse("   ", "es") is None

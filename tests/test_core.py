@@ -2,6 +2,8 @@ import os
 import time
 from datetime import datetime
 
+import pytest
+
 from alnitak import notes, organizer
 from alnitak.apps import resolve
 from alnitak.assistant import Assistant
@@ -120,3 +122,39 @@ def test_assistant_replies_in_user_language(tmp_path, monkeypatch):
     bot.handle("notiere: Milch kaufen")
     bot.handle("take a note: buy milk")
     assert io.out == ["Notiz gespeichert.", "Note saved."]
+
+
+# ---- found in the first real voice test ------------------------------------------------------
+
+@pytest.mark.parametrize("typed, expected", [
+    ("calcualtor", "calculator"),   # typo seen in the test
+    ("calculadra", "calculator"),
+    ("navigator", "browser"),       # now a built-in alias
+    ("navegdor", "browser"),
+    ("spotfy", "Spotify"),
+    ("Google Chrom", "Google Chrome"),
+])
+def test_typos_and_mishearings_resolve_to_an_allowed_app(typed, expected):
+    catalog = {"spotify": AppEntry("Spotify", "lnk", "s.lnk"),
+               "google chrome": AppEntry("Google Chrome", "lnk", "c.lnk")}
+    entry = resolve(typed, {}, catalog)
+    assert entry is not None and expected in (entry.name, entry.target), typed
+
+
+@pytest.mark.parametrize("typed", ["xyzzyx", "formatear el disco", "cmd.exe /c del",
+                                   "powershell -enc abc"])
+def test_fuzzy_matching_never_invents_an_app(typed):
+    catalog = {"spotify": AppEntry("Spotify", "lnk", "s.lnk")}
+    assert resolve(typed, {}, catalog) is None
+
+
+def test_fuzzy_matching_needs_five_letters():
+    assert resolve("calc", {}, {}) is None  # too short to guess from
+
+
+def test_fuzzy_matching_refuses_when_two_apps_are_equally_close():
+    catalog = {"notes one": AppEntry("Notes One", "lnk", "1"),
+               "notes two": AppEntry("Notes Two", "lnk", "2")}
+    assert resolve("notes onx", {}, catalog).name == "Notes One"  # clearly closer to one of them
+    tie = {"pinta": AppEntry("Pinta", "lnk", "a"), "pinto": AppEntry("Pinto", "lnk", "b")}
+    assert resolve("pintx", {}, tie) is None  # equally close to both: do not guess
