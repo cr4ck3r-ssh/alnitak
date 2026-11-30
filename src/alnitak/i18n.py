@@ -535,6 +535,24 @@ def format_time(when, lang: str) -> str:
     return f"{when.hour:02d}:{when.minute:02d}"
 
 
+BUILTIN_APP_NAMES = {
+    "calculator": {"es": "la calculadora", "en": "the calculator", "fr": "la calculatrice",
+                   "pt": "a calculadora", "de": "den Rechner"},
+    "notepad": {"es": "el bloc de notas", "en": "the text editor", "fr": "l'éditeur de texte",
+                "pt": "o bloco de notas", "de": "den Texteditor"},
+    "browser": {"es": "el navegador", "en": "the browser", "fr": "le navigateur",
+                "pt": "o navegador", "de": "den Browser"},
+}
+
+
+def app_name(entry, lang: str) -> str:
+    """Name to show for an application: built-in ones in the user's language, the rest as is."""
+    if getattr(entry, "kind", "") == "builtin" and entry.target in BUILTIN_APP_NAMES:
+        names = BUILTIN_APP_NAMES[entry.target]
+        return names.get(lang, names["en"])
+    return entry.name
+
+
 def format_duration(seconds: int) -> str:
     hours, rest = divmod(seconds, 3600)
     minutes, secs = divmod(rest, 60)

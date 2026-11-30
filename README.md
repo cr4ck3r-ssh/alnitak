@@ -2,7 +2,7 @@
 
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
-> Status: **v0.6.1, text, HUD, push-to-talk voice, wake word and an optional local LLM.** Only Windows has been tested by hand so far; the Linux and macOS code paths are covered by unit tests and CI but need real-world testing. Reports are welcome.
+> Status: **v0.6.2, text, HUD, push-to-talk voice, wake word and an optional local LLM.** Tested by hand on Windows, including the wake word and the local LLM with a real microphone. Linux and macOS pass the automated tests on every change but have not been tried by hand yet: reports are welcome.
 
 <p align="center">
   <img src="docs/images/hud.gif" width="320" alt="Alnitak's holographic HUD: a golden wireframe sphere whose ring ripples while you speak">

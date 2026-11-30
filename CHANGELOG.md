@@ -6,6 +6,15 @@ how commands are understood.
 
 ## [Unreleased]
 
+## [0.6.2]
+
+First regular (non-pre-release) version: the voice, the wake word and the local LLM have now been
+tested by hand with a real microphone on Windows.
+
+### Changed
+- Built-in applications are named in the user's language ("Abriendo la calculadora", "J'ouvre la
+  calculatrice") instead of the internal English key ("Abriendo calculator").
+
 ### Fixed (found in the first real voice test)
 - Saying "Alnitak" and then the command often lost the command: the spoken "Yes?" muted the
   microphone exactly while the person went on. The acknowledgement is now visual only, and a
@@ -100,6 +109,7 @@ Fixed and covered by regression tests in `tests/test_security.py`:
 - Web addresses are validated strictly; the search template can no longer read object attributes.
 - Data files are owner-only on Linux and macOS.
 
-[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/cr4ck3r-ssh/alnitak/releases/tag/v0.6.0

@@ -12,7 +12,7 @@ from urllib.parse import quote_plus
 from . import __version__, finder, notes, organizer, platform_ops
 from .apps import resolve
 from .config import Config, home_dir
-from .i18n import YES, format_date, format_duration, format_time, system_lang, t
+from .i18n import YES, app_name, format_date, format_duration, format_time, system_lang, t
 from .intents import LANGS, Intent, detect_lang, parse, parse_duration
 from .llm import LLMError
 from .text import clean, fold
@@ -194,7 +194,7 @@ class Assistant:
             self.say("app_unknown", app=name)
             return
         platform_ops.launch(entry)
-        self.say("app_opened", app=entry.name)
+        self.say("app_opened", app=app_name(entry, self.lang))
 
     def _read_notes(self, yesterday: bool) -> None:
         when = self.clock() - timedelta(days=1) if yesterday else self.clock()
