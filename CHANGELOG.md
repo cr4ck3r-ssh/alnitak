@@ -6,6 +6,17 @@ how commands are understood.
 
 ## [Unreleased]
 
+### Added
+- Full Spanish README (`README.es.md`), linked from the top of the English one.
+
+### Fixed
+- "oye Alnitak, ¿me puedes abrir Spotify?" was not understood: inverted question and exclamation
+  marks were only ignored at the very start of a sentence. They are now ignored anywhere for
+  understanding, and kept in notes, reminders, searches and copied text.
+- A reminder such as "recuérdame en 10 minutos: ¡llamar a Ana!" kept the leading colon.
+- README: the privacy note said "no network access", which was not exact (web search opens the
+  browser, and the LLM talks to Ollama on the same computer).
+
 ## [0.6.2]
 
 First regular (non-pre-release) version: the voice, the wake word and the local LLM have now been

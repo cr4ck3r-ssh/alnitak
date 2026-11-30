@@ -1,5 +1,7 @@
 # Alnitak
 
+[Español](README.es.md) · **English**
+
 Open-source desktop assistant for Windows, Linux and macOS. It opens applications, organizes files and takes notes from short commands in **Spanish, English, French, Portuguese and German**.
 
 > Status: **v0.6.2, text, HUD, push-to-talk voice, wake word and an optional local LLM.** Tested by hand on Windows, including the wake word and the local LLM with a real microphone. Linux and macOS pass the automated tests on every change but have not been tried by hand yet: reports are welcome.
@@ -45,6 +47,7 @@ alnitak                       # interactive
 alnitak "open calculator"     # one command
 alnitak --list-apps           # applications Alnitak can open
 alnitak --add-app "My Editor" "code --new-window"
+alnitak --lang en             # always answer in English
 ```
 
 Requires Python 3.9 or newer. There are no runtime dependencies.
@@ -84,7 +87,8 @@ Measured with `qwen2.5:3b` on a laptop with a 4 GB NVIDIA GPU (`python scripts/l
 How it stays safe (details in [SECURITY.md](SECURITY.md)):
 
 - The model only sees the sentence you typed or said, never your clipboard, notes, file names or web pages, so content from those cannot give it instructions.
-- It does not run anything. It picks one tool from a fixed list and the arguments are validated. The choice then goes through the same code, and the same confirmations, as a normal command, and Alnitak shows what it understood (`→ timer 600|call Ana`).
+- It does not run anything. It picks one tool from a fixed list and the arguments are validated. The choice then goes through the same code, and the same confirmations, as a normal command, and Alnitak shows what it understood (`→ timer 10 min call Ana`).
+- Its free-text answers are labelled as the model's words with no action taken, because a model can claim to have done something it did not do.
 - It cannot write the clipboard, open arbitrary addresses, close windows, undo or exit.
 - Only `localhost` or `127.0.0.1` is accepted. Proxies and redirects are ignored. Nothing leaves your computer.
 
@@ -114,7 +118,7 @@ alnitak --voice --wake            # same without the window
 alnitak --hud --wake --wake-word nova --wake-sensitivity 1.5
 ```
 
-Say the wake word and the command in one sentence ("Alnitak, what time is it") or the wake word alone ("Alnitak") and then, within 7 seconds, the command. It works in all five languages and it tolerates the way speech recognition spells the name ("Al Nitak", "Alnitac"). Say **"stop listening"** to pause it; hold the talk key to resume (or to talk without the wake word at any time).
+Say the wake word and the command in one sentence ("Alnitak, what time is it") or the wake word alone ("Alnitak") and then, within 7 seconds, the command. Alnitak shows "Yes?" on screen without speaking, so it does not drown out what you say next. It works in all five languages and it tolerates the way speech recognition spells the name ("Al Nitak", "Alnitac"). Say **"stop listening"** to pause it; hold the talk key to resume (or to talk without the wake word at any time).
 
 This mode keeps the microphone open, so it is deliberately strict:
 
@@ -130,7 +134,7 @@ Alnitak went through a security audit (static analysis, dependency audit, secret
 
 - **Applications:** only your own list (`--add-app`), a few built-in aliases and applications the OS reports as installed. Sentences are never run as shell commands.
 - **File organizing:** moves files and never deletes them. It always shows a preview and asks for confirmation. Files modified in the last two minutes, unknown file types, shortcuts and subfolders are left alone. `undo` reverses the last run.
-- **Privacy:** everything runs locally. No network access, no telemetry.
+- **Privacy:** everything runs on your computer, with no telemetry. Alnitak only uses the network to open what you ask for in your browser and, if you enable the LLM, to talk to Ollama on your own machine.
 
 ## Where data lives
 
@@ -167,9 +171,3 @@ Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_
 Apache-2.0. See [LICENSE](LICENSE).
 
 Alnitak itself has no runtime dependencies. The optional voice extras (`pip install -e ".[voice]"`) are installed separately and keep their own licenses: faster-whisper, sounddevice and ctranslate2 are MIT, numpy is BSD, pyttsx3 is MPL-2.0 and pynput is LGPL-3.0. None of them is copied into this repository. The Whisper speech models are MIT-licensed and downloaded on first use.
-
----
-
-## Resumen en español
-
-Alnitak es un asistente de escritorio de código abierto para Windows, Linux y macOS. Con órdenes cortas en español, inglés, francés, portugués o alemán abre aplicaciones y carpetas, organiza archivos por tipo (con vista previa, confirmación y opción de deshacer), toma notas en Markdown y ajusta el volumen. Todo corre localmente. La v0.1 usa texto; la voz llega en la v0.2.

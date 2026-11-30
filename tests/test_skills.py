@@ -17,6 +17,11 @@ from alnitak.platform_ops import is_risky_file
     [
         # natural phrasing
         ("quiero abrir la calculadora", "open_app", "calculadora"),
+        ("oye Alnitak, ¿me puedes abrir Spotify?", "open_app", "spotify"),
+        ("¡abre la calculadora!", "open_app", "calculadora"),
+        ("anota: ¿quién trae el pastel? ¡yo", "note_add", "¿quién trae el pastel? ¡yo"),
+        ("recuérdame en 10 minutos: ¡llamar a Ana!", "timer", "600|¡llamar a Ana"),
+        ("busca en internet ¿cuánto mide el Everest?", "web_search", "¿cuánto mide el Everest"),
         ("¿me puedes abrir Spotify?", "open_app", "spotify"),
         ("hey Alnitak, abre Chrome", "open_app", "chrome"),
         ("can you open the calculator for me", "open_app", "calculator"),

@@ -473,11 +473,21 @@ def _strip_edges(tokens: list, junk=FILLER) -> list:
     return tokens
 
 
+def _with_marks(original: str, start: int) -> int:
+    """Move ``start`` back over the opening ¿/¡ (and spaces) that matching treated as blanks."""
+    position = start
+    while position > 0 and original[position - 1] in " ¿¡":
+        position -= 1
+    while position < start and original[position] == " ":
+        position += 1
+    return position
+
+
 def _strip_connectors(text: str) -> str:
     tokens = text.replace(",", " ").split()
-    while tokens and fold(tokens[0]).strip(".:;") in CONNECT:
+    while tokens and fold(tokens[0]).strip(".:;-") in CONNECT | {""}:
         tokens = tokens[1:]
-    while tokens and fold(tokens[-1]).strip(".:;") in CONNECT:
+    while tokens and fold(tokens[-1]).strip(".:;-") in CONNECT | {""}:
         tokens = tokens[:-1]
     return re.sub(r"^d['’]", "", " ".join(tokens), flags=re.IGNORECASE)
 
@@ -527,11 +537,17 @@ def _timer_intent(core: str, base: str):
 
 
 def parse(text: str, fallback: str = "en"):
-    raw = text.strip().lstrip("¿¡ ")
+    # Inverted marks can appear mid-sentence ("oye Alnitak, ¿me puedes abrir Spotify?"). For
+    # MATCHING they become spaces (same length, so positions line up); the text the user wants
+    # kept (a note, a reminder, a search) is cut from the original, with its marks intact.
+    original = text.strip()
+    matching = original.replace("¿", " ").replace("¡", " ")
+    lead = len(matching) - len(matching.lstrip())
+    raw, original = matching[lead:], original[lead:]
     folded = fold(raw)
     polite = _POLITE_RE.match(folded)
     start = polite.end() if polite else 0
-    base, fbase = raw[start:], folded[start:]
+    base, fbase = original[start:], folded[start:]
     core = fbase.rstrip(" .!?¿¡")
     base = base[: len(core)]
     if fbase.strip() in HELP:
@@ -553,13 +569,13 @@ def parse(text: str, fallback: str = "en"):
 
     note = _NOTE_RE.match(core)
     if note:
-        content = base[note.start(1):].strip()
+        content = base[_with_marks(base, note.start(1)):].strip()
         if content:
             return done("note_add", content)
     if _CLIP_RE.search(core):
         copy = _CLIP_COPY_TO.match(core) or _CLIP_COPY_COLON.match(core)
         if copy:
-            return done("clip_copy", base[copy.start(1):copy.end(1)].strip())
+            return done("clip_copy", base[_with_marks(base, copy.start(1)):copy.end(1)].strip())
         tokens = set(words(core))
         if _clip_request(tokens, _CLIP_CLEAR_VERBS):
             return done("clip_clear")
@@ -605,7 +621,7 @@ def parse(text: str, fallback: str = "en"):
     for pattern in (_WEB_A, _WEB_C, _WEB_B):
         web = pattern.match(core)
         if web:
-            return done("web_search", base[web.start(1):web.end(1)].strip())
+            return done("web_search", base[_with_marks(base, web.start(1)):web.end(1)].strip())
     found = _FIND_RE.match(core)
     if found:
         query = " ".join(_strip_edges(words(found.group(1)), FILE_FILLER))
