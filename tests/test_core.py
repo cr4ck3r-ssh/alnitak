@@ -158,3 +158,28 @@ def test_fuzzy_matching_refuses_when_two_apps_are_equally_close():
     assert resolve("notes onx", {}, catalog).name == "Notes One"  # clearly closer to one of them
     tie = {"pinta": AppEntry("Pinta", "lnk", "a"), "pinto": AppEntry("Pinto", "lnk", "b")}
     assert resolve("pintx", {}, tie) is None  # equally close to both: do not guess
+
+
+
+@pytest.mark.parametrize("lang, text, expected", [
+    ("es", "abre la calculadora", "Abriendo la calculadora."),
+    ("en", "open calculator", "Opening the calculator."),
+    ("fr", "ouvre la calculatrice", "J'ouvre la calculatrice."),
+    ("pt", "abre o bloco de notas", "Abrindo o bloco de notas."),
+    ("de", "öffne den Browser", "Öffne den Browser."),
+])
+def test_built_in_apps_are_named_in_the_users_language(tmp_path, monkeypatch, lang, text, expected):
+    monkeypatch.setattr("alnitak.platform_ops.launch", lambda entry: None)
+    monkeypatch.setenv("ALNITAK_HOME", str(tmp_path))
+    io = FakeIO()
+    Assistant(Config(language=lang), io, catalog={}).handle(text)
+    assert io.out == [expected]
+
+
+def test_installed_apps_keep_their_own_name(tmp_path, monkeypatch):
+    monkeypatch.setattr("alnitak.platform_ops.launch", lambda entry: None)
+    monkeypatch.setenv("ALNITAK_HOME", str(tmp_path))
+    io = FakeIO()
+    catalog = {"spotify": AppEntry("Spotify", "lnk", "s.lnk")}
+    Assistant(Config(language="es"), io, catalog=catalog).handle("abre spotify")
+    assert io.out == ["Abriendo Spotify."]
