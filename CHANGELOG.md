@@ -6,6 +6,11 @@ how commands are understood.
 
 ## [Unreleased]
 
+## [0.6.1]
+
+### Added
+- Screenshots and an animation of the HUD in the README (`scripts/capture_readme.py` regenerates them).
+
 ### Changed
 - The local LLM was tested with a real model (qwen2.5:3b). Few-shot examples in its prompt raised the right-action rate from 10/21 to 19/21 on sentences the rules miss. Its answer fields are now length-bounded so a model that starts repeating itself still returns valid JSON, folder names in any of the five languages are normalised to the canonical key, and the default timeout is 90 s. The line printed before a model-chosen action now shows timers in minutes.
 
@@ -80,5 +85,6 @@ Fixed and covered by regression tests in `tests/test_security.py`:
 - Web addresses are validated strictly; the search template can no longer read object attributes.
 - Data files are owner-only on Linux and macOS.
 
-[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/cr4ck3r-ssh/alnitak/releases/tag/v0.6.0
