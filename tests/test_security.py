@@ -406,3 +406,24 @@ def test_v070_release_build_audits_dependencies():
     release = (Path(__file__).resolve().parent.parent / ".github" / "workflows"
                / "release.yml").read_text(encoding="utf-8")
     assert release.index("pip-audit --") < release.index("build_windows.ps1")
+
+
+
+def test_v080_appimagetool_is_pinned_by_hash():
+    """The Linux build downloads a tool; it must refuse anything but the pinned file."""
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parent.parent / "packaging"
+              / "build_linux.sh").read_text(encoding="utf-8")
+    assert re.search(r'TOOL_SHA256="[0-9a-f]{64}"', script)
+    assert "sha256sum -c" in script and "/download/1.9.1/" in script
+    assert script.index("sha256sum -c") < script.index('chmod +x "$TOOL"')
+
+
+def test_v080_linux_selftest_runs_without_system_portaudio():
+    from pathlib import Path
+
+    release = (Path(__file__).resolve().parent.parent / ".github" / "workflows"
+               / "release.yml").read_text(encoding="utf-8")
+    assert release.index("apt-get remove -y -q libportaudio2") < release.index(
+        "AppImage \\\n            --selftest")

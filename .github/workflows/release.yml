@@ -115,10 +115,12 @@ jobs:
           test "v$version" = "$TAG" || { echo "tag $TAG does not match version $version"; exit 1; }
       - name: Build
         run: PYTHON=python bash packaging/build_linux.sh
-      - name: Self-check the frozen app (every late import must load)
+      - name: Self-check the AppImage itself, with no system PortAudio (proves it is bundled)
         run: |
+          sudo apt-get remove -y -q libportaudio2
           status=0
-          xvfb-run -a dist/Alnitak/Alnitak --selftest selftest.txt || status=$?
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a dist/Alnitak-*-x86_64.AppImage \
+            --selftest "$PWD/selftest.txt" || status=$?
           cat selftest.txt
           exit $status
       - name: Attest where the AppImage was built

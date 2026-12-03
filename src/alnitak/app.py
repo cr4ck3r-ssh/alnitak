@@ -135,7 +135,7 @@ def selftest(report: Path) -> int:
         "tkinter": lambda: __import__("tkinter"),
         "hud": lambda: __import__("alnitak.hud"),
         "numpy": lambda: __import__("numpy"),
-        "sounddevice (PortAudio)": lambda: __import__("sounddevice"),
+        "sounddevice (PortAudio)": _check_portaudio,
         "ctranslate2": lambda: __import__("ctranslate2"),
         "faster_whisper": lambda: __import__("faster_whisper"),
         "model download": _check_model_download,
@@ -159,6 +159,16 @@ def selftest(report: Path) -> int:
     except OSError:
         return 2
     return 1 if failed else 0
+
+
+def _check_portaudio() -> None:
+    """PortAudio loads, and in a frozen app it is the bundled copy, not the system's."""
+    import sounddevice
+
+    bundle = getattr(sys, "_MEIPASS", None)
+    library = str(getattr(sounddevice, "_libname", ""))
+    if getattr(sys, "frozen", False) and bundle and not library.startswith(bundle):
+        raise RuntimeError(f"PortAudio comes from outside the app: {library}")
 
 
 def _check_speech_driver() -> None:

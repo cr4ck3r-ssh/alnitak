@@ -47,6 +47,14 @@ Download `Alnitak-Setup-<version>.exe` from the [latest release](https://github.
 - **Check the download:** each release lists the installer's SHA-256. In Command Prompt, `certutil -hashfile Alnitak-Setup-<version>.exe SHA256` must print the same value. The installer is built by GitHub Actions from this repository, never on a personal computer, and carries a signed build attestation: `gh attestation verify Alnitak-Setup-<version>.exe --repo cr4ck3r-ssh/alnitak` proves it.
 - **First use of the voice:** the speech model (145 MB by default) is downloaded once from Hugging Face; the window says so while it downloads. After that, speech recognition works offline.
 
+### Linux and macOS (experimental)
+
+These builds come from the same release workflow and pass the same self-check, but nobody has used them on a real desktop yet. Please [open an issue](https://github.com/cr4ck3r-ssh/alnitak/issues) with what works and what does not.
+
+- **Linux:** download `Alnitak-<version>-x86_64.AppImage`, make it executable (right click → Properties → *Allow executing as program*, or `chmod +x Alnitak-*.AppImage`) and open it. Needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later). To hear replies read aloud, install eSpeak (`sudo apt install espeak-ng`). On **Wayland** (the default on Ubuntu and Fedora) apps cannot listen to a global key, so hold the **●** button next to the text box instead of F9.
+- **macOS (Apple silicon):** open `Alnitak-<version>-macOS-arm64.dmg` and drag Alnitak onto *Applications*. The app is not notarized by Apple, so the first time macOS says it cannot check the developer: open **System Settings → Privacy & Security** and click **Open Anyway**. macOS then asks for the microphone; F9 also needs **Input Monitoring** (same settings page). Without it, use the **●** button.
+- Verify either file like the Windows installer: `sha256sum` / `shasum -a 256` against the `.sha256` file, or `gh attestation verify <file> --repo cr4ck3r-ssh/alnitak`.
+
 ### From source
 
 ```bash
