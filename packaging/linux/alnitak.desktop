@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Alnitak
+GenericName=Desktop assistant
+Comment=Open apps, organize files and take notes by voice or text, on your own computer
+Exec=Alnitak
+Icon=alnitak
+Terminal=false
+Categories=Utility;
+Keywords=assistant;voice;jarvis;

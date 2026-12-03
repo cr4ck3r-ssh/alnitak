@@ -55,6 +55,7 @@ def test_preload_announces_a_download_only_when_needed(monkeypatch):
 class FakeVoiceIO:
     def __init__(self, transcriber):
         self.transcriber = transcriber
+        self.talk = type("Talk", (), {"key_name": "f9"})()
 
 
 def test_hud_says_downloading_then_ready(monkeypatch):

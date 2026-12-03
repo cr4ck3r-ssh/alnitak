@@ -87,8 +87,9 @@ def startup_args(cfg: config.Config):
 
 
 def missing_voice_modules(speak: bool) -> list:
-    """Voice packages that are not installed (found without importing them, so startup is fast)."""
-    modules = ["sounddevice", "numpy", "faster_whisper", "pynput"] + (["pyttsx3"] if speak else [])
+    """Voice packages that are not installed (found without importing them, so startup is fast).
+    pynput is optional: without it the HUD's ● button is used instead of the global key."""
+    modules = ["sounddevice", "numpy", "faster_whisper"] + (["pyttsx3"] if speak else [])
     return [name for name in modules if importlib.util.find_spec(name) is None]
 
 
@@ -134,11 +135,11 @@ def selftest(report: Path) -> int:
         "tkinter": lambda: __import__("tkinter"),
         "hud": lambda: __import__("alnitak.hud"),
         "numpy": lambda: __import__("numpy"),
-        "sounddevice (PortAudio)": lambda: __import__("sounddevice"),
+        "sounddevice (PortAudio)": _check_portaudio,
         "ctranslate2": lambda: __import__("ctranslate2"),
         "faster_whisper": lambda: __import__("faster_whisper"),
         "model download": _check_model_download,
-        "pyttsx3 sapi5": lambda: __import__("pyttsx3.drivers.sapi5"),
+        "text to speech": _check_speech_driver,
         "pynput keyboard": lambda: __import__("pynput.keyboard"),
         "icon": lambda: (Path(__file__).resolve().parent / "assets" / "alnitak.ico").stat(),
     }
@@ -158,6 +159,28 @@ def selftest(report: Path) -> int:
     except OSError:
         return 2
     return 1 if failed else 0
+
+
+def _check_portaudio() -> None:
+    """PortAudio loads, and in a frozen app it is the bundled copy, not the system's."""
+    import sounddevice
+
+    bundle = getattr(sys, "_MEIPASS", None)
+    library = str(getattr(sounddevice, "_libname", ""))
+    if getattr(sys, "frozen", False) and bundle and not library.startswith(bundle):
+        raise RuntimeError(f"PortAudio comes from outside the app: {library}")
+
+
+def _check_speech_driver() -> None:
+    """The text-to-speech driver of this system is bundled. On Linux it is only located, not
+    imported: importing it loads the system's eSpeak, which the person may not have installed
+    (replies are then shown but not read aloud)."""
+    if sys.platform == "win32":
+        __import__("pyttsx3.drivers.sapi5")
+    elif sys.platform == "darwin":
+        __import__("pyttsx3.drivers.nsss")
+    elif importlib.util.find_spec("pyttsx3.drivers.espeak") is None:
+        raise ModuleNotFoundError("pyttsx3.drivers.espeak")
 
 
 def _check_model_download() -> None:

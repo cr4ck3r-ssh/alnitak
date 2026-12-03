@@ -47,6 +47,14 @@ Descarga `Alnitak-Setup-<versión>.exe` de la [última versión](https://github.
 - **Comprobar la descarga:** cada versión publica el SHA-256 del instalador. En el Símbolo del sistema, `certutil -hashfile Alnitak-Setup-<versión>.exe SHA256` debe mostrar el mismo valor. El instalador lo compila GitHub Actions a partir de este repositorio, nunca un ordenador personal, y lleva una atestación de compilación firmada: `gh attestation verify Alnitak-Setup-<versión>.exe --repo cr4ck3r-ssh/alnitak` lo demuestra.
 - **Primer uso de la voz:** el modelo de voz (145 MB por defecto) se descarga una sola vez desde Hugging Face; la ventana lo indica mientras tanto. Después, el reconocimiento de voz funciona sin internet.
 
+### Linux y macOS (experimental)
+
+Estas versiones salen del mismo proceso de publicación y pasan la misma autocomprobación, pero todavía nadie las ha usado en un equipo real. Por favor, [abre un issue](https://github.com/cr4ck3r-ssh/alnitak/issues) contando qué funciona y qué no.
+
+- **Linux:** descarga `Alnitak-<versión>-x86_64.AppImage`, dale permiso de ejecución (clic derecho → Propiedades → *Permitir ejecutar como programa*, o `chmod +x Alnitak-*.AppImage`) y ábrelo. Necesita glibc 2.39 o más reciente (Ubuntu 24.04, Debian 13, Fedora 40 o posteriores). Para que lea las respuestas en voz alta, instala eSpeak (`sudo apt install espeak-ng`). En **Wayland** (lo normal en Ubuntu y Fedora) las apps no pueden escuchar una tecla global, así que mantén pulsado el botón **●** junto al cuadro de texto en lugar de F9.
+- **macOS (Apple silicon):** abre `Alnitak-<versión>-macOS-arm64.dmg` y arrastra Alnitak a *Aplicaciones*. La app no está notarizada por Apple, así que la primera vez macOS dice que no puede verificar al desarrollador: abre **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Después macOS pide permiso para el micrófono; F9 necesita además **Monitorización de entrada** (en la misma página). Sin ese permiso, usa el botón **●**.
+- Comprueba cualquiera de los archivos igual que el instalador de Windows: `sha256sum` / `shasum -a 256` contra el archivo `.sha256`, o `gh attestation verify <archivo> --repo cr4ck3r-ssh/alnitak`.
+
 ### Desde el código
 
 ```bash

@@ -6,6 +6,25 @@ how commands are understood.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
+### Added
+- **Linux and macOS apps (experimental).** Each release now also carries
+  `Alnitak-<version>-x86_64.AppImage` (Linux, glibc 2.39 or newer: Ubuntu 24.04, Debian 13,
+  Fedora 40) and `Alnitak-<version>-macOS-arm64.dmg` (Apple silicon, macOS 12 or newer), built
+  by GitHub Actions like the Windows installer: `pip-audit` first, a self-check of the frozen
+  app, SHA-256 files and build attestations. They are experimental because they have only been
+  checked on GitHub's machines, not used on a real desktop yet.
+- **The ● talk button** next to the HUD's text box: hold it with the mouse to talk, like the
+  talk key. When a global key cannot be used (a Wayland session on Linux, no Input Monitoring
+  permission on macOS, or no pynput), the app falls back to the button instead of failing, and
+  says so when it opens.
+- A recording that is never released (a stuck key or button) stops after 30 seconds.
+
+### Changed
+- The self-check of the frozen app now also proves that PortAudio is the copy bundled in the
+  app; the Linux build runs it on the AppImage itself after removing the system PortAudio.
+
 ## [0.7.1] - 2026-12-02
 
 Security audit of everything added in 0.7.0 (desktop app, Settings, installer, release workflow).
@@ -172,7 +191,8 @@ Fixed and covered by regression tests in `tests/test_security.py`:
 - Web addresses are validated strictly; the search template can no longer read object attributes.
 - Data files are owner-only on Linux and macOS.
 
-[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.1...v0.6.2

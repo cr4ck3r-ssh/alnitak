@@ -118,50 +118,61 @@ class Recorder:
         return np.concatenate(self._chunks)[:, 0]
 
 
-class HotkeyTalk:
-    """Hold ``key`` anywhere on the system to record (global hotkey via pynput)."""
+MAX_RECORD_SECONDS = 30  # a stuck key or button never leaves the microphone open
 
-    def __init__(self, key: str = "f9", recorder=None):
-        from pynput import keyboard
 
-        self.key_name = key
-        self._key = self._parse(keyboard, key)
+class PushTalk:
+    """Record while something is held: ``begin()`` on press, ``end()`` on release.
+
+    Both may be called from any thread (the pynput hook, the HUD's button). The HUD's ● button
+    uses this directly, so voice works where global hotkeys do not (Wayland, or macOS without
+    the Input Monitoring permission)."""
+
+    key_name = "●"
+
+    def __init__(self, recorder=None):
         self._recorder = recorder or Recorder()
         self._queue = queue.Queue()
         self._recording = False
+        self._lock = threading.Lock()
+        self._timer = None
         self.on_state = None  # optional callback: "listening" / "thinking"
-        self._listener = keyboard.Listener(on_press=self._press, on_release=self._release)
-        self._listener.daemon = True
-        self._listener.start()
 
-    @staticmethod
-    def _parse(keyboard, name: str):
-        if len(name) == 1:
-            return keyboard.KeyCode.from_char(name.lower())
-        try:
-            return keyboard.Key[name.lower()]
-        except KeyError:
-            raise ValueError(f"unknown key '{name}' (examples: f9, f8, space, caps_lock)") from None
+    @property
+    def recording(self) -> bool:
+        return self._recording
 
-    def _press(self, key) -> None:
-        if key == self._key and not self._recording:
+    def begin(self) -> None:
+        with self._lock:
+            if self._recording:
+                return
             try:
                 self._recorder.start()
-                self._recording = True
-                if self.on_state:
-                    self.on_state("listening")
-            except Exception as exc:  # noqa: BLE001 - surface microphone errors to the main thread
+            except Exception as exc:  # noqa: BLE001 - surface microphone errors to the reader
                 self._queue.put(exc)
+                return
+            self._recording = True
+            self._timer = threading.Timer(MAX_RECORD_SECONDS, self.end)
+            self._timer.daemon = True
+            self._timer.start()
+        if self.on_state:
+            self.on_state("listening")
 
-    def _release(self, key) -> None:
-        if key == self._key and self._recording:
+    def end(self) -> None:
+        with self._lock:
+            if not self._recording:
+                return
             self._recording = False
-            if self.on_state:
-                self.on_state("thinking")
+            if self._timer is not None:
+                self._timer.cancel()
+                self._timer = None
             try:
-                self._queue.put(self._recorder.stop())
+                audio = self._recorder.stop()
             except Exception as exc:  # noqa: BLE001
-                self._queue.put(exc)
+                audio = exc
+        if self.on_state:
+            self.on_state("thinking")
+        self._queue.put(audio)
 
     @property
     def level(self) -> float:
@@ -176,6 +187,49 @@ class HotkeyTalk:
             if isinstance(item, Exception):
                 raise item
             return item
+
+
+ButtonTalk = PushTalk  # only the HUD button, no global hook
+
+
+def global_hotkeys_available() -> bool:
+    """False where a global key hook cannot work: a Wayland session (Linux) or no display."""
+    if sys.platform.startswith("linux"):
+        if os.environ.get("XDG_SESSION_TYPE") == "wayland" or os.environ.get("WAYLAND_DISPLAY"):
+            return False
+        return bool(os.environ.get("DISPLAY"))
+    return True
+
+
+class HotkeyTalk(PushTalk):
+    """Hold ``key`` anywhere on the system to record (global hotkey via pynput)."""
+
+    def __init__(self, key: str = "f9", recorder=None):
+        from pynput import keyboard
+
+        super().__init__(recorder)
+        self.key_name = key
+        self._key = self._parse(keyboard, key)
+        self._listener = keyboard.Listener(on_press=self._press, on_release=self._release)
+        self._listener.daemon = True
+        self._listener.start()
+
+    @staticmethod
+    def _parse(keyboard, name: str):
+        if len(name) == 1:
+            return keyboard.KeyCode.from_char(name.lower())
+        try:
+            return keyboard.Key[name.lower()]
+        except KeyError:
+            raise ValueError(f"unknown key '{name}' (examples: f9, f8, space, caps_lock)") from None
+
+    def _press(self, key) -> None:
+        if key == self._key:
+            self.begin()
+
+    def _release(self, key) -> None:
+        if key == self._key:
+            self.end()
 
 
 class EnterTalk:
