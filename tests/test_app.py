@@ -141,3 +141,34 @@ def test_second_copy_only_says_already_running(home, monkeypatch):
     finally:
         holder.release()
     assert len(shown) == 1 and "Alnitak" in shown[0]
+
+
+
+def test_no_message_placeholder_collides_with_t_parameters():
+    """t(key, lang, **kwargs): a "{key}" or "{lang}" placeholder can never be filled (it crashed
+    the desktop app at startup with "got multiple values for argument 'key'")."""
+    import string
+
+    from alnitak.i18n import M
+
+    for name, table in M.items():
+        for text in table.values():
+            fields = {field for _, field, _, _ in string.Formatter().parse(text) if field}
+            assert not fields & {"key", "lang"}, name
+
+
+def test_startup_notice_renders_in_every_language(home, monkeypatch):
+    """Run main() up to the HUD and render the notice it would show, in all five languages."""
+    from alnitak import cli
+    from alnitak.intents import LANGS
+
+    monkeypatch.setattr(app, "missing_voice_modules", lambda speak: [])
+    seen = []
+
+    def fake_run_hud(cfg, args, on_settings=None, notice=None):
+        seen.extend(notice(lang) for lang in LANGS)
+        return 0
+
+    monkeypatch.setattr(cli, "_run_hud", fake_run_hud)
+    assert app.main() == 0
+    assert len(seen) == 5 and all("F9" in text for text in seen)

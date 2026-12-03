@@ -145,7 +145,7 @@ def main(argv=None) -> int:
                 return t("voice_unavailable", language, reason=reason)
         elif args.voice:
             def notice(language):
-                return f"{banner(language)}\n{t('talk_hint', language, key=args.key.upper())}"
+                return f"{banner(language)}\n{t('talk_hint', language, hotkey=args.key.upper())}"
         else:
             notice = None
 
