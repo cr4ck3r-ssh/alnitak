@@ -376,6 +376,35 @@ M = {
         "pt": "A voz não está disponível ({reason}). Você pode digitar os comandos.",
         "de": "Sprache ist nicht verfügbar ({reason}). Du kannst Befehle eintippen.",
     },
+    "model_downloading": {
+        "es": "Descargando el modelo de voz ({size}). Solo pasa la primera vez y tarda unos "
+              "minutos. Mientras tanto puedes escribir.",
+        "en": "Downloading the speech model ({size}). This only happens the first time and takes "
+              "a few minutes. You can type in the meantime.",
+        "fr": "Téléchargement du modèle vocal ({size}). Cela n'arrive que la première fois et "
+              "prend quelques minutes. Vous pouvez écrire en attendant.",
+        "pt": "Baixando o modelo de voz ({size}). Isso só acontece na primeira vez e leva alguns "
+              "minutos. Enquanto isso, você pode digitar.",
+        "de": "Das Sprachmodell wird heruntergeladen ({size}). Das passiert nur beim ersten Mal "
+              "und dauert ein paar Minuten. Du kannst inzwischen tippen.",
+    },
+    "model_ready": {"es": "Modelo de voz listo. Mantén {hotkey} para hablar.",
+                    "en": "Speech model ready. Hold {hotkey} to talk.",
+                    "fr": "Modèle vocal prêt. Maintenez {hotkey} pour parler.",
+                    "pt": "Modelo de voz pronto. Segure {hotkey} para falar.",
+                    "de": "Sprachmodell bereit. Halte {hotkey} gedrückt, um zu sprechen."},
+    "model_failed": {
+        "es": "No se pudo cargar el modelo de voz ({error}). Revisa la conexión a internet y "
+              "vuelve a abrir Alnitak. Puedes escribir las órdenes.",
+        "en": "The speech model could not be loaded ({error}). Check the internet connection and "
+              "open Alnitak again. You can type your commands.",
+        "fr": "Le modèle vocal n'a pas pu être chargé ({error}). Vérifiez la connexion internet "
+              "et rouvrez Alnitak. Vous pouvez taper vos commandes.",
+        "pt": "Não foi possível carregar o modelo de voz ({error}). Verifique a conexão com a "
+              "internet e abra o Alnitak de novo. Você pode digitar os comandos.",
+        "de": "Das Sprachmodell konnte nicht geladen werden ({error}). Prüfe die "
+              "Internetverbindung und öffne Alnitak erneut. Du kannst Befehle eintippen.",
+    },
     "talk_hint": {"es": "Mantén {hotkey} para hablar.", "en": "Hold {hotkey} to talk.",
                   "fr": "Maintenez {hotkey} pour parler.", "pt": "Segure {hotkey} para falar.",
                   "de": "Halte {hotkey} gedrückt, um zu sprechen."},

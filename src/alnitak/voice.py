@@ -8,6 +8,7 @@ so the text-only assistant keeps working without them. Install them with
 from __future__ import annotations
 
 import math
+import os
 import queue
 import re
 import sys
@@ -17,6 +18,11 @@ import time
 from .i18n import YES
 from .intents import LANGS
 from .text import clean, fold, words
+
+# The speech model is downloaded once from Hugging Face. Do not send their usage telemetry, and
+# do not fill the log with the "no symlinks on Windows" notice. A person can still override both.
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 SAMPLE_RATE = 16000
 MIN_SECONDS = 0.3
@@ -208,6 +214,27 @@ class Transcriber:
 
             self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
         return self._model
+
+    @staticmethod
+    def is_cached(model_size: str) -> bool:
+        """True when the model is already on this computer (no network is used to check)."""
+        try:
+            from faster_whisper.utils import download_model
+
+            download_model(model_size, local_files_only=True)
+            return True
+        except Exception:  # noqa: BLE001 - not cached, or the cache is unreadable
+            return False
+
+    def preload(self, on_download=None) -> None:
+        """Load the model now instead of on the first command. ``on_download()`` is called first
+        when it must be downloaded (once, needs internet), so the window can say so."""
+        with self._lock:
+            if self._model is not None:
+                return
+            if on_download is not None and not self.is_cached(self.model_size):
+                on_download()
+            self._load()
 
     def __call__(self, audio, hint: str = "en", prompt=None) -> str:
         """Transcribe ``audio``. ``prompt`` biases how a word is spelled (the wake word)."""

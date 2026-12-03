@@ -39,6 +39,16 @@ Alnitak responde en el idioma de tu última orden. Escribe `ayuda` (o `help`, `a
 
 ## Instalar y usar
 
+### Instalador para Windows (no necesita Python)
+
+Descarga `Alnitak-Setup-<versión>.exe` de la [última versión](https://github.com/cr4ck3r-ssh/alnitak/releases/latest) y ábrelo. Se instala solo para tu usuario (sin permisos de administrador) y añade Alnitak al menú Inicio y, si quieres, al escritorio. Para quitarlo, usa **Configuración → Aplicaciones → Aplicaciones instaladas**. Tus notas y ajustes en `%USERPROFILE%\.alnitak` se conservan.
+
+- **"Windows protegió su PC":** el instalador todavía no está firmado con un certificado de pago, así que SmartScreen avisa. Pulsa **Más información → Ejecutar de todas formas**.
+- **Comprobar la descarga:** cada versión publica el SHA-256 del instalador. En el Símbolo del sistema, `certutil -hashfile Alnitak-Setup-<versión>.exe SHA256` debe mostrar el mismo valor.
+- **Primer uso de la voz:** el modelo de voz (145 MB por defecto) se descarga una sola vez desde Hugging Face; la ventana lo indica mientras tanto. Después, el reconocimiento de voz funciona sin internet.
+
+### Desde el código
+
 ```bash
 git clone https://github.com/cr4ck3r-ssh/alnitak.git
 cd alnitak
@@ -59,7 +69,7 @@ python -m pip install -e ".[voice]"
 alnitak-app
 ```
 
-`alnitak-app` abre el HUD sin ventana de consola, así que puedes anclarlo a la barra de tareas o crear un acceso directo en el escritorio (en Windows es `alnitak-app.exe`, dentro de la carpeta `Scripts` de Python). Pulsa el engranaje (⚙) o `Ctrl+,` para abrir los **Ajustes**: idioma, hablar con una tecla y cuál, leer las respuestas en voz alta, calidad del reconocimiento de voz, palabra de activación, modelo local y fondo opaco. Los ajustes se guardan en `config.json` y la app se reinicia para aplicarlos. La palabra de activación sigue apagada hasta que la actives. Solo se abre una copia a la vez. Si faltan los paquetes de voz, la app abre igual, lo avisa y puedes escribir. Está previsto un instalador para Windows que no necesite Python.
+`alnitak-app` abre el HUD sin ventana de consola, así que puedes anclarlo a la barra de tareas o crear un acceso directo en el escritorio (en Windows es `alnitak-app.exe`, dentro de la carpeta `Scripts` de Python). Pulsa el engranaje (⚙) o `Ctrl+,` para abrir los **Ajustes**: idioma, hablar con una tecla y cuál, leer las respuestas en voz alta, calidad del reconocimiento de voz, palabra de activación, modelo local y fondo opaco. Los ajustes se guardan en `config.json` y la app se reinicia para aplicarlos. La palabra de activación sigue apagada hasta que la actives. Solo se abre una copia a la vez. Si faltan los paquetes de voz, la app abre igual, lo avisa y puedes escribir.
 
 ## HUD (ventana holográfica)
 

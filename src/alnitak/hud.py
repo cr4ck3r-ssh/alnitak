@@ -16,6 +16,7 @@ import random
 import sys
 import threading
 import time
+from pathlib import Path
 
 from .i18n import t
 from .text import clean
@@ -152,6 +153,19 @@ def _dpi_aware() -> None:
             pass
 
 
+ASSETS = Path(__file__).resolve().parent / "assets"
+APP_ID = "cr4ck3r-ssh.Alnitak"  # groups the taskbar button under Alnitak, not under Python
+
+
+def _app_user_model_id() -> None:
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 # -------------------------------------------------------------------- HUD
 
 class Hud:
@@ -162,9 +176,11 @@ class Hud:
 
         if IS_WIN:
             _dpi_aware()
+            _app_user_model_id()
         self.tk = tk
         self.root = tk.Tk()
         self.root.title("Alnitak")
+        self._set_icon()
         self.root.configure(bg=BG)
         self.on_command, self.on_close, self.lang = on_command, on_close, lang
         self.on_settings = on_settings  # called with this Hud when the gear is clicked
@@ -229,7 +245,36 @@ class Hud:
         y = max(0, (self.root.winfo_screenheight() - self.root.winfo_reqheight()) // 3)
         self.root.geometry(f"+{x}+{y}")
         self.entry.focus_set()
+        if self.frameless and IS_WIN:
+            self.root.after(10, self._show_in_taskbar)
         self.root.after(FRAME_MS, self._tick)
+
+    def _set_icon(self) -> None:
+        try:
+            if IS_WIN:
+                self.root.iconbitmap(default=str(ASSETS / "alnitak.ico"))
+            else:
+                self._icon = self.tk.PhotoImage(file=str(ASSETS / "alnitak.png"))
+                self.root.iconphoto(True, self._icon)
+        except Exception:  # noqa: BLE001 - a missing icon must never stop the assistant
+            pass
+
+    def _show_in_taskbar(self) -> None:
+        """A borderless Tk window is a "tool window" that Windows hides from the taskbar and
+        Alt+Tab. Mark it as an app window so people can find it again."""
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+            hwnd = user32.GetParent(self.root.winfo_id())
+            gwl_exstyle, ws_ex_toolwindow, ws_ex_appwindow = -20, 0x80, 0x40000
+            style = user32.GetWindowLongW(hwnd, gwl_exstyle)
+            user32.SetWindowLongW(hwnd, gwl_exstyle,
+                                  (style & ~ws_ex_toolwindow) | ws_ex_appwindow)
+            self.root.withdraw()
+            self.root.after(10, self.root.deiconify)
+        except Exception:  # noqa: BLE001
+            pass
 
     # ----------------------------------------------------------- scene
 
