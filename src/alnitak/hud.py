@@ -217,10 +217,15 @@ class Hud:
         self.reply = tk.Label(self.root, text="", bg=BG, fg="#ffd98a", font=(sans, 10),
                               wraplength=self.size - 40, justify="center", height=3)
         self.reply.pack(padx=20)
-        self.entry = tk.Entry(self.root, bg="#0a1220", fg="#ffcf6a", insertbackground="#ffb62e",
+        self.input_row = tk.Frame(self.root, bg=BG)
+        self.input_row.pack(fill="x", padx=28, pady=(4, 6))
+        self.entry = tk.Entry(self.input_row, bg="#0a1220", fg="#ffcf6a",
+                              insertbackground="#ffb62e",
                               relief="flat", font=(mono, 11), highlightthickness=1,
                               highlightbackground="#5a3d08", highlightcolor="#ffb62e")
-        self.entry.pack(fill="x", padx=28, pady=(4, 6), ipady=5)
+        self.entry.pack(side="left", fill="x", expand=True, ipady=5)
+        self.talk_button = None  # the ● button, added by enable_talk_button() in voice mode
+        self._mono = mono
         self.confirm_bar = tk.Frame(self.root, bg=BG)
         self.yes_button = tk.Button(self.confirm_bar, bg="#1a1204", fg="#ffcf6a", relief="flat",
                                     activebackground="#3a2806", activeforeground="#fff0c8",
@@ -332,6 +337,27 @@ class Hud:
                        lambda _e: c.itemconfigure(self.gear_text, fill="#ffb62e"))
             c.tag_bind(self.gear_text, "<Leave>",
                        lambda _e: c.itemconfigure(self.gear_text, fill="#8a5d0b"))
+
+    def enable_talk_button(self, begin, end) -> None:
+        """Add the ● button next to the text box: hold it with the mouse to talk. It works
+        where a global key cannot (Wayland, macOS without Input Monitoring)."""
+        if self.talk_button is not None:
+            return
+        tk = self.tk
+        self.talk_button = tk.Label(self.input_row, text="●", bg="#1a1204", fg="#ffb62e",
+                                    font=(self._mono, 14), padx=10, cursor="hand2")
+        self.talk_button.pack(side="left", padx=(6, 0), fill="y")
+
+        def press(_event) -> None:
+            self.talk_button.configure(bg="#5a3d08", fg="#fff0c8")
+            begin()
+
+        def release(_event) -> None:
+            self.talk_button.configure(bg="#1a1204", fg="#ffb62e")
+            end()
+
+        self.talk_button.bind("<ButtonPress-1>", press)
+        self.talk_button.bind("<ButtonRelease-1>", release)  # Tk grabs the pointer: always comes
 
     def open_settings(self) -> None:
         if self.on_settings is not None and not self._closed:

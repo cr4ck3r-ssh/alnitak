@@ -85,7 +85,9 @@ def _llm_check(cfg, args) -> int:
     return 0
 
 
-def _make_voice_io(args):
+def _make_voice_io(args, button_ok: bool = False):
+    """``button_ok``: the HUD can offer its ● button, so a missing global hotkey (Wayland, no
+    Input Monitoring permission on macOS) falls back to the button instead of failing."""
     from . import voice
 
     voice.require("sounddevice", "numpy", "faster_whisper")
@@ -93,9 +95,19 @@ def _make_voice_io(args):
         voice.require("pyttsx3")
     if args.enter_to_talk:
         talk = voice.EnterTalk()
+    elif button_ok and not voice.global_hotkeys_available():
+        talk = voice.ButtonTalk()
     else:
-        voice.require("pynput")
-        talk = voice.HotkeyTalk(args.key)
+        try:
+            voice.require("pynput")
+            talk = voice.HotkeyTalk(args.key)
+        except ValueError:
+            raise  # an unknown key name is the person's mistake: say so
+        except Exception as exc:  # noqa: BLE001 - pynput cannot hook keys on this system
+            if not button_ok:
+                raise
+            print(f"global talk key unavailable, using the button: {exc!r}", file=sys.stderr)
+            talk = voice.ButtonTalk()
     speaker = None if args.no_speak else voice.Speaker()
     return voice.VoiceIO(talk, voice.Transcriber(args.model), speaker)
 
@@ -223,7 +235,14 @@ def _preload_speech(voice_io, window, assistant, args) -> None:
         return
     if downloaded:
         window.post("state", "idle")
-        window.post("text", t("model_ready", assistant.lang, hotkey=args.key.upper()))
+        window.post("text", t("model_ready", assistant.lang,
+                              hotkey=voice_io.talk.key_name.upper()))
+
+
+def _hotkey_class():
+    from .voice import HotkeyTalk
+
+    return HotkeyTalk
 
 
 def _run_hud(cfg, args, on_settings=None, notice=None) -> int:
@@ -232,7 +251,7 @@ def _run_hud(cfg, args, on_settings=None, notice=None) -> int:
     commands = queue.Queue()
     window = hud_module.Hud(on_command=commands.put, on_close=lambda: commands.put(None),
                             solid=args.solid, on_settings=on_settings)
-    voice_io = _make_voice_io(args) if args.voice else None
+    voice_io = _make_voice_io(args, button_ok=True) if args.voice else None
     io = hud_module.GuiIO(window, voice_io)
     assistant = _make_assistant(cfg, args, io)
     window.lang = lambda: assistant.lang
@@ -254,6 +273,11 @@ def _run_hud(cfg, args, on_settings=None, notice=None) -> int:
     if voice_io is not None:
         voice_io.bind(assistant)
         voice_io.talk.on_state = lambda state: window.post("state", state)
+        if hasattr(voice_io.talk, "begin"):  # the ● button: hold it with the mouse to talk
+            window.enable_talk_button(voice_io.talk.begin, voice_io.talk.end)
+            if not isinstance(voice_io.talk, _hotkey_class()):
+                def notice(language):  # no global key here: point at the button
+                    return f"{banner(language)}\n{t('talk_hint', language, hotkey='●')}"
 
         def heard(text: str) -> None:
             window.post("text", f"> {text}")
