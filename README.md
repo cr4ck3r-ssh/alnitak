@@ -52,6 +52,15 @@ alnitak --lang en             # always answer in English
 
 Requires Python 3.9 or newer. There are no runtime dependencies.
 
+## Desktop app (no terminal)
+
+```bash
+python -m pip install -e ".[voice]"
+alnitak-app
+```
+
+`alnitak-app` opens the HUD without a console window, so you can pin it to the taskbar or make a desktop shortcut to it (on Windows it is `alnitak-app.exe` in Python's `Scripts` folder). Click the gear (⚙) or press `Ctrl+,` to open **Settings**: language, push-to-talk and its key, reading replies aloud, speech recognition quality, the wake word, the local LLM and the opaque background. Settings are saved in `config.json` and the app restarts to apply them. The wake word stays off until you turn it on. Only one copy runs at a time. If the voice packages are missing, the app still opens and says so, and you can type. A Windows installer that needs no Python is planned.
+
 ## HUD (holographic window)
 
 ```bash

@@ -197,12 +197,12 @@ def _run_voice(cfg, args) -> int:
     return 0
 
 
-def _run_hud(cfg, args) -> int:
+def _run_hud(cfg, args, on_settings=None, notice=None) -> int:
     from . import hud as hud_module
 
     commands = queue.Queue()
     window = hud_module.Hud(on_command=commands.put, on_close=lambda: commands.put(None),
-                            solid=args.solid)
+                            solid=args.solid, on_settings=on_settings)
     voice_io = _make_voice_io(args) if args.voice else None
     io = hud_module.GuiIO(window, voice_io)
     assistant = _make_assistant(cfg, args, io)
@@ -236,7 +236,9 @@ def _run_hud(cfg, args) -> int:
             window.post("mic", "on")
         window.level_source = lambda: max(
             getattr(voice_io.talk, "level", 0.0), listener.level if listener else 0.0)
-    window.post("text", banner(assistant.lang))
+    if callable(notice):
+        notice = notice(assistant.lang)
+    window.post("text", notice or banner(assistant.lang))
     window.run()
     if listener is not None:
         listener.stop()

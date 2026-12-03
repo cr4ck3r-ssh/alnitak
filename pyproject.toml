@@ -38,6 +38,9 @@ voice = [
 [project.scripts]
 alnitak = "alnitak.cli:main"
 
+[project.gui-scripts]
+alnitak-app = "alnitak.app:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
