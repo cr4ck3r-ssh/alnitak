@@ -7,9 +7,18 @@ how commands are understood.
 ## [Unreleased]
 
 ### Added
+- Desktop app without a terminal: `alnitak-app` opens the HUD with no console window, using the
+  settings saved in `config.json` (`startup` section). Only one copy runs at a time; if the voice
+  packages are missing it still opens, says so and accepts typed commands. Startup errors are
+  shown in a dialog and written to `~/.alnitak/app.log`.
+- Settings window in the HUD (gear button or `Ctrl+,`): language, push-to-talk and its key,
+  reading replies aloud, speech recognition quality, wake word, local LLM and opaque background.
+  Every value is validated before it is saved, and saving restarts the app.
 - Full Spanish README (`README.es.md`), linked from the top of the English one.
 
 ### Fixed
+- `config.json` with a wrong type for `apps` or `folders`, an unknown language or an invalid wake
+  word or model name is now ignored field by field instead of stopping Alnitak.
 - "oye Alnitak, ¿me puedes abrir Spotify?" was not understood: inverted question and exclamation
   marks were only ignored at the very start of a sentence. They are now ignored anywhere for
   understanding, and kept in notes, reminders, searches and copied text.

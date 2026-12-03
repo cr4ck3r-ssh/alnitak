@@ -156,7 +156,7 @@ def _dpi_aware() -> None:
 
 class Hud:
     def __init__(self, on_command=None, on_close=None, solid: bool = False, size: int = 460,
-                 frameless=None, lang=lambda: "en"):
+                 frameless=None, lang=lambda: "en", on_settings=None):
         import tkinter as tk
         from tkinter import font as tkfont
 
@@ -167,6 +167,7 @@ class Hud:
         self.root.title("Alnitak")
         self.root.configure(bg=BG)
         self.on_command, self.on_close, self.lang = on_command, on_close, lang
+        self.on_settings = on_settings  # called with this Hud when the gear is clicked
         scale = max(1.0, self.root.winfo_fpixels("1i") / 96)
         self.size = int(size * scale)
         self.max_alpha = 1.0 if solid else 0.97
@@ -185,6 +186,7 @@ class Hud:
                      if f in families), "Courier")
         sans = next((f for f in ("Segoe UI", "SF Pro Text", "Helvetica Neue", "DejaVu Sans",
                                  "Arial") if f in families), "Helvetica")
+        self.fonts = (mono, sans)
 
         if self.frameless:
             self.root.overrideredirect(True)
@@ -217,6 +219,7 @@ class Hud:
         self._build_scene(mono)
         self.entry.bind("<Return>", self._submit)
         self.root.bind("<Escape>", lambda _e: self.close())
+        self.root.bind("<Control-comma>", lambda _e: self.open_settings())
         self.canvas.bind("<ButtonPress-1>", self._press)
         self.canvas.bind("<B1-Motion>", self._motion)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -275,6 +278,19 @@ class Hud:
             self.close_text = c.create_text(self.size - 16, 14, text="×", fill="#8a5d0b",
                                             font=(mono, 15))
             c.tag_bind(self.close_text, "<Button-1>", lambda _e: self.close())
+        if self.on_settings is not None:
+            gear_x = self.size - (42 if self.frameless else 16)
+            self.gear_text = c.create_text(gear_x, 14, text="⚙", fill="#8a5d0b",
+                                           font=(mono, 14))
+            c.tag_bind(self.gear_text, "<Button-1>", lambda _e: self.open_settings())
+            c.tag_bind(self.gear_text, "<Enter>",
+                       lambda _e: c.itemconfigure(self.gear_text, fill="#ffb62e"))
+            c.tag_bind(self.gear_text, "<Leave>",
+                       lambda _e: c.itemconfigure(self.gear_text, fill="#8a5d0b"))
+
+    def open_settings(self) -> None:
+        if self.on_settings is not None and not self._closed:
+            self.on_settings(self)
 
     # ------------------------------------------------------ thread-safe API
 

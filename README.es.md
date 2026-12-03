@@ -52,6 +52,15 @@ alnitak --lang es                # responder siempre en español
 
 Necesita Python 3.9 o más reciente. No tiene dependencias para funcionar.
 
+## App de escritorio (sin terminal)
+
+```bash
+python -m pip install -e ".[voice]"
+alnitak-app
+```
+
+`alnitak-app` abre el HUD sin ventana de consola, así que puedes anclarlo a la barra de tareas o crear un acceso directo en el escritorio (en Windows es `alnitak-app.exe`, dentro de la carpeta `Scripts` de Python). Pulsa el engranaje (⚙) o `Ctrl+,` para abrir los **Ajustes**: idioma, hablar con una tecla y cuál, leer las respuestas en voz alta, calidad del reconocimiento de voz, palabra de activación, modelo local y fondo opaco. Los ajustes se guardan en `config.json` y la app se reinicia para aplicarlos. La palabra de activación sigue apagada hasta que la actives. Solo se abre una copia a la vez. Si faltan los paquetes de voz, la app abre igual, lo avisa y puedes escribir. Está previsto un instalador para Windows que no necesite Python.
+
 ## HUD (ventana holográfica)
 
 ```bash
