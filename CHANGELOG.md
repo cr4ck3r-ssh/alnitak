@@ -6,6 +6,28 @@ how commands are understood.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-02
+
+Security audit of everything added in 0.7.0 (desktop app, Settings, installer, release workflow).
+Each finding has a regression test in `tests/test_security.py`.
+
+### Security
+- `Alnitak.exe --selftest <file>` overwrote an existing file, so a crafted shortcut could destroy
+  a document. It now only creates a new file.
+- The speech models offered in Settings are pinned to exact Hugging Face commits, so a changed or
+  replaced model is never downloaded silently.
+- The GitHub Actions used by CI and by the release build are pinned to commit hashes instead of
+  tags, and the release build runs `pip-audit` before building the installer.
+
+### Fixed
+- A `config.json` nested thousands of levels deep stopped Alnitak at startup (`RecursionError`).
+- `"model": null` in `config.json` was sent to Ollama as a model called "None".
+- A lock file that could not be opened stopped the desktop app without any message.
+
+### Added
+- `scripts/pentest_app.py`: offensive probes for the desktop app (`config.json` and Settings
+  fuzzing, the launcher's options, the lock and the restart command).
+
 ## [0.7.0] - 2026-12-02
 
 Alnitak is now a desktop app: a Windows installer that needs no Python, opened from the Start
@@ -150,7 +172,8 @@ Fixed and covered by regression tests in `tests/test_security.py`:
 - Web addresses are validated strictly; the search template can no longer read object attributes.
 - Data files are owner-only on Linux and macOS.
 
-[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.0...v0.6.1

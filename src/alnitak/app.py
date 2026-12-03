@@ -26,8 +26,14 @@ class SingleInstance:
         self.path, self._fd = path, None
 
     def acquire(self) -> bool:
-        config.ensure_private_dir(self.path.parent)
-        fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            config.ensure_private_dir(self.path.parent)
+            fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
+        except OSError as exc:
+            # The lock is a convenience (no two talk-key hooks), not a security boundary: a lock
+            # that cannot even be opened must not keep the person from using the app.
+            print(f"single-instance lock unavailable: {exc!r}", file=sys.stderr)
+            return True
         try:
             if os.name == "nt":
                 import msvcrt
@@ -144,7 +150,13 @@ def selftest(report: Path) -> int:
         except Exception as exc:  # noqa: BLE001 - reported, not raised
             failed += 1
             lines.append(f"FAIL {name}: {exc!r}")
-    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    try:
+        # "x": create only. A crafted shortcut aiming --selftest at an existing document must
+        # not be able to overwrite it.
+        with open(report, "x", encoding="utf-8") as handle:
+            handle.write("\n".join(lines) + "\n")
+    except OSError:
+        return 2
     return 1 if failed else 0
 
 

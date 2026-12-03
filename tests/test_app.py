@@ -187,8 +187,9 @@ def test_selftest_reports_every_check(tmp_path, monkeypatch):
         raise ModuleNotFoundError("No module named 'yaml'")
 
     monkeypatch.setattr(app, "_check_model_download", broken)
-    assert app.selftest(report) == 1
-    assert "FAIL model download: ModuleNotFoundError" in report.read_text(encoding="utf-8")
+    second = tmp_path / "selftest2.txt"
+    assert app.selftest(second) == 1
+    assert "FAIL model download: ModuleNotFoundError" in second.read_text(encoding="utf-8")
 
 
 def test_release_workflow_is_least_privilege():
