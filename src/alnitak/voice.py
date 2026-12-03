@@ -203,6 +203,16 @@ class EnterTalk:
 class Transcriber:
     """Speech to text with faster-whisper; language is auto-detected within our five."""
 
+    # Exact Hugging Face commits of the Systran/faster-whisper-* models. Downloading a fixed
+    # commit means a changed or replaced model upstream is never picked up silently. Other
+    # names (e.g. --model large-v3 on the command line) fall back to the latest version.
+    REVISIONS = {
+        "tiny": "d90ca5fe260221311c53c58e660288d3deb8d356",
+        "base": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+        "small": "536b0662742c02347bc0e980a01041f333bce120",
+        "medium": "08e178d48790749d25932bbc082711ddcfdfbc4f",
+    }
+
     def __init__(self, model_size: str = "base"):
         self.model_size = model_size
         self._model = None
@@ -212,16 +222,18 @@ class Transcriber:
         if self._model is None:
             from faster_whisper import WhisperModel
 
-            self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
+            self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8",
+                                       revision=self.REVISIONS.get(self.model_size))
         return self._model
 
-    @staticmethod
-    def is_cached(model_size: str) -> bool:
+    @classmethod
+    def is_cached(cls, model_size: str) -> bool:
         """True when the model is already on this computer (no network is used to check)."""
         try:
             from faster_whisper.utils import download_model
 
-            download_model(model_size, local_files_only=True)
+            download_model(model_size, local_files_only=True,
+                           revision=cls.REVISIONS.get(model_size))
             return True
         except Exception:  # noqa: BLE001 - not cached, or the cache is unreadable
             return False

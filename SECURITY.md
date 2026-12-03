@@ -26,12 +26,19 @@ week. Fixes are released first and described publicly afterwards.
 | Your text | The model server is remote, proxied or redirects | Only `localhost`/`127.0.0.1`/`[::1]` is accepted, proxies and redirects are ignored, answers are size-limited and requests time out |
 | Availability | Hostile input crashes or hangs the assistant | Input length limit, bounded timers, no crash on any parse error, regular expressions tested against very large inputs |
 | Your data | Other local users read notes or configuration | On Linux and macOS the data directory is mode 700 and its files 600. On Windows the profile's access control applies |
+| Your settings | A sentence, the wake word or the local model changes how Alnitak starts | Settings change only when a person clicks Save in the Settings window; no voice or model tool reaches them. Every value is checked against a fixed list or pattern before it is saved and again when `config.json` is read, field by field, so a hostile or corrupt file only falls back to defaults |
+| Your computer | A tampered installer or a build from someone's machine | The installer is built only by GitHub Actions from a release tag, after `pip-audit` and a self-check of the frozen app. It ships with its SHA-256 and a signed build provenance attestation (`gh attestation verify ... --repo cr4ck3r-ssh/alnitak`). The workflow's actions are pinned to commit hashes and its token can only write releases |
+| Your computer | The installer asks for more rights than it needs | It installs for the current user only (`PrivilegesRequired=lowest`): no administrator rights, no UAC prompt, nothing outside your profile |
+| Your files | A crafted shortcut abuses a command-line option of `Alnitak.exe` | The only option is `--selftest <file>` (used by CI), which creates a new file and never overwrites an existing one |
 
 ## Known limits (accepted risks)
 
 - **Anything that can write to `~/.alnitak/config.json` can add an application command** that runs when you say its name. That file is as trusted as your own shell profile; protect your account accordingly.
 - **A voice command can be spoken by anything your microphone hears** (a video, another person). Risky actions (organizing files, closing a window) ask for confirmation, but a spoken "yes" is also just a sound. In wake word mode this also applies to the *commands* themselves, which is why they are limited to low-impact actions plus confirmations that need the physical key. If that is still too much, use push-to-talk only (the default).
-- The speech model is downloaded from Hugging Face on first use and trusted as published. You can point `--model` at a local folder instead.
+- The speech model is downloaded from Hugging Face on first use (with their telemetry turned off). Each model the Settings window offers is pinned to an exact commit, so a changed or replaced model upstream is never picked up silently; other names given with `--model` use the latest version. You can point `--model` at a local folder instead.
+- **The Windows installer is not code-signed yet**, so SmartScreen warns about it. Check the SHA-256 or the build attestation instead of trusting the file name.
+- **The program folder (`%LOCALAPPDATA%\Programs\Alnitak`) is writable by your own user**, as for any per-user install. Malware already running as you could replace files there; that is outside what Alnitak can defend against.
+- `~/.alnitak/app.log` (desktop app only) records startup and speech-model errors, never what you said or typed. It is private to your user and cleared at every start.
 - A small local model can misunderstand you, and it can be steered by what you say to it (for example audio from a video). That is why it can only pick low-impact tools and why risky ones still ask for confirmation. Its free-text answers are labelled as the model's words with no action taken, because a model can claim to have done something it did not do. With `qwen2.5:3b` it picked the right action for 19 of 21 free-form test sentences; the misses were harmless but real, so check the `→ ...` line before relying on it.
 - The global push-to-talk hotkey is implemented with `pynput`, which receives key events system-wide. Alnitak only compares them with the talk key and stores nothing. Use `--enter-to-talk` to avoid a global hook.
 - A file can be replaced between Alnitak's last check and the move (a classic race). Exploiting it needs write access to the same folder.
@@ -39,4 +46,7 @@ week. Fixes are released first and described publicly afterwards.
 ## Checks that run on every change
 
 `pytest` (including `tests/test_security.py`, one regression test per audit finding), `ruff`, and
-`scripts/pentest.py`, a set of offensive probes you can run yourself.
+two sets of offensive probes you can run yourself: `scripts/pentest.py` (the assistant) and
+`scripts/pentest_app.py` (the desktop app: `config.json` and Settings fuzzing, the launcher's
+options, the lock and the restart). Every release build also runs `pip-audit` and a self-check of
+the frozen app before anything is published.

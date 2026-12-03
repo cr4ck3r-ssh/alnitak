@@ -84,8 +84,8 @@ def clean_llm(data) -> dict:
     if "enabled" in data:
         out["enabled"] = data["enabled"] is True
     model = data.get("model")
-    if model is not None and not (isinstance(model, str) and _MODEL_NAME.fullmatch(model)):
-        out.pop("model", None)
+    if "model" in data and not (isinstance(model, str) and _MODEL_NAME.fullmatch(model)):
+        out.pop("model", None)  # also null: it became the model name "None"
     return out
 
 
@@ -117,7 +117,7 @@ def load() -> Config:
     path = config_path()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):  # RecursionError: absurdly nested JSON
         return Config()
     if not isinstance(data, dict):
         return Config()

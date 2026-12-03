@@ -20,15 +20,18 @@ jobs:
       id-token: write      # sign the build attestation
       attestations: write  # store it
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install the app, its voice extras and PyInstaller
-        run: python -m pip install -e ".[voice]" pyinstaller==6.22.3
+        run: python -m pip install -e ".[voice]" pyinstaller==6.22.3 pip-audit
+
+      - name: No known vulnerability in anything that goes into the installer
+        run: pip-audit --progress-spinner off --skip-editable
 
       - name: The release tag must match the version in the code
         if: github.event_name == 'release'
@@ -58,12 +61,12 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "the frozen app is missing something" }
 
       - name: Attest where the installer was built
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: dist/Alnitak-Setup-*.exe
 
       - name: Keep the build as a workflow artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: Alnitak-Setup
           path: |
