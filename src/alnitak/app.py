@@ -120,7 +120,50 @@ def _message(title: str, text: str, error: bool = False) -> None:
         print(text, file=sys.stderr)
 
 
+def selftest(report: Path) -> int:
+    """Import everything the frozen app loads late, so CI catches a module PyInstaller missed
+    (the first build lacked ``yaml``: the speech model could not download). Writes one line per
+    check to ``report`` and returns 0 only when all of them pass. Opens no window."""
+    checks = {
+        "tkinter": lambda: __import__("tkinter"),
+        "hud": lambda: __import__("alnitak.hud"),
+        "numpy": lambda: __import__("numpy"),
+        "sounddevice (PortAudio)": lambda: __import__("sounddevice"),
+        "ctranslate2": lambda: __import__("ctranslate2"),
+        "faster_whisper": lambda: __import__("faster_whisper"),
+        "model download": _check_model_download,
+        "pyttsx3 sapi5": lambda: __import__("pyttsx3.drivers.sapi5"),
+        "pynput keyboard": lambda: __import__("pynput.keyboard"),
+        "icon": lambda: (Path(__file__).resolve().parent / "assets" / "alnitak.ico").stat(),
+    }
+    lines, failed = [], 0
+    for name, check in checks.items():
+        try:
+            check()
+            lines.append(f"ok   {name}")
+        except Exception as exc:  # noqa: BLE001 - reported, not raised
+            failed += 1
+            lines.append(f"FAIL {name}: {exc!r}")
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return 1 if failed else 0
+
+
+def _check_model_download() -> None:
+    """Run the download code path offline: "not cached" is fine, a missing module is not."""
+    from faster_whisper.utils import download_model
+
+    try:
+        download_model("tiny", local_files_only=True)
+    except (ImportError, NameError, AttributeError):
+        raise
+    except Exception:  # noqa: BLE001 - the model is simply not on this machine
+        pass
+
+
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 2 and argv[0] == "--selftest":
+        return selftest(Path(argv[1]))
     _quiet_streams()
     cfg = config.load()
     lang = cfg.language if cfg.language in LANGS else system_lang()

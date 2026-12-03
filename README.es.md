@@ -44,7 +44,7 @@ Alnitak responde en el idioma de tu última orden. Escribe `ayuda` (o `help`, `a
 Descarga `Alnitak-Setup-<versión>.exe` de la [última versión](https://github.com/cr4ck3r-ssh/alnitak/releases/latest) y ábrelo. Se instala solo para tu usuario (sin permisos de administrador) y añade Alnitak al menú Inicio y, si quieres, al escritorio. Para quitarlo, usa **Configuración → Aplicaciones → Aplicaciones instaladas**. Tus notas y ajustes en `%USERPROFILE%\.alnitak` se conservan.
 
 - **"Windows protegió su PC":** el instalador todavía no está firmado con un certificado de pago, así que SmartScreen avisa. Pulsa **Más información → Ejecutar de todas formas**.
-- **Comprobar la descarga:** cada versión publica el SHA-256 del instalador. En el Símbolo del sistema, `certutil -hashfile Alnitak-Setup-<versión>.exe SHA256` debe mostrar el mismo valor.
+- **Comprobar la descarga:** cada versión publica el SHA-256 del instalador. En el Símbolo del sistema, `certutil -hashfile Alnitak-Setup-<versión>.exe SHA256` debe mostrar el mismo valor. El instalador lo compila GitHub Actions a partir de este repositorio, nunca un ordenador personal, y lleva una atestación de compilación firmada: `gh attestation verify Alnitak-Setup-<versión>.exe --repo cr4ck3r-ssh/alnitak` lo demuestra.
 - **Primer uso de la voz:** el modelo de voz (145 MB por defecto) se descarga una sola vez desde Hugging Face; la ventana lo indica mientras tanto. Después, el reconocimiento de voz funciona sin internet.
 
 ### Desde el código

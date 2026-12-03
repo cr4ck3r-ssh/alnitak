@@ -44,7 +44,7 @@ The assistant answers in the language of your last command. Type `help` (`ayuda`
 Download `Alnitak-Setup-<version>.exe` from the [latest release](https://github.com/cr4ck3r-ssh/alnitak/releases/latest) and open it. It installs for your user only (no administrator rights) and adds Alnitak to the Start menu and, if you want, to the desktop. To remove it, use **Settings → Apps → Installed apps**. Your notes and settings in `%USERPROFILE%\.alnitak` are kept.
 
 - **"Windows protected your PC":** the installer is not signed with a paid certificate yet, so SmartScreen warns about it. Click **More info → Run anyway**.
-- **Check the download:** each release lists the installer's SHA-256. In Command Prompt, `certutil -hashfile Alnitak-Setup-<version>.exe SHA256` must print the same value.
+- **Check the download:** each release lists the installer's SHA-256. In Command Prompt, `certutil -hashfile Alnitak-Setup-<version>.exe SHA256` must print the same value. The installer is built by GitHub Actions from this repository, never on a personal computer, and carries a signed build attestation: `gh attestation verify Alnitak-Setup-<version>.exe --repo cr4ck3r-ssh/alnitak` proves it.
 - **First use of the voice:** the speech model (145 MB by default) is downloaded once from Hugging Face; the window says so while it downloads. After that, speech recognition works offline.
 
 ### From source

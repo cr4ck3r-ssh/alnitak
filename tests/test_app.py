@@ -172,3 +172,31 @@ def test_startup_notice_renders_in_every_language(home, monkeypatch):
     monkeypatch.setattr(cli, "_run_hud", fake_run_hud)
     assert app.main() == 0
     assert len(seen) == 5 and all("F9" in text for text in seen)
+
+
+
+def test_selftest_reports_every_check(tmp_path, monkeypatch):
+    """The CI self-check of the frozen app: all imports load, and a failure is reported."""
+    report = tmp_path / "selftest.txt"
+    assert app.main(["--selftest", str(report)]) in (0, 1)  # CI has no voice extras installed
+    lines = report.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 10 and all(line[:5] in ("ok   ", "FAIL ") for line in lines)
+    assert "ok   icon" in lines
+
+    def broken():
+        raise ModuleNotFoundError("No module named 'yaml'")
+
+    monkeypatch.setattr(app, "_check_model_download", broken)
+    assert app.selftest(report) == 1
+    assert "FAIL model download: ModuleNotFoundError" in report.read_text(encoding="utf-8")
+
+
+def test_release_workflow_is_least_privilege():
+    from pathlib import Path
+
+    workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows"
+                / "release.yml").read_text(encoding="utf-8")
+    assert "permissions:\n  contents: read" in workflow  # default for every job
+    assert "persist-credentials: false" in workflow
+    assert "--selftest" in workflow and "attest-build-provenance" in workflow
+    assert "pull_request_target" not in workflow

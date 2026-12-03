@@ -1,0 +1,81 @@
+name: Release
+
+# Builds the Windows installer on GitHub's own machines and attaches it to the release, so the
+# .exe people download comes from this repository's code and not from anyone's computer.
+# It runs when a release is published (and by hand, to try a build without publishing).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    permissions:
+      contents: write      # upload the installer to the release
+      id-token: write      # sign the build attestation
+      attestations: write  # store it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the app, its voice extras and PyInstaller
+        run: python -m pip install -e ".[voice]" pyinstaller==6.22.3
+
+      - name: The release tag must match the version in the code
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = python -c "import alnitak; print(alnitak.__version__)"
+          if ("v$version" -ne $env:TAG) { throw "tag $env:TAG does not match version $version" }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build
+        shell: pwsh
+        run: ./packaging/build_windows.ps1
+
+      - name: Self-check the frozen app (every late import must load)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/Alnitak/Alnitak.exe -ArgumentList "--selftest", "selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "the frozen app is missing something" }
+
+      - name: Attest where the installer was built
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/Alnitak-Setup-*.exe
+
+      - name: Keep the build as a workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Alnitak-Setup
+          path: |
+            dist/Alnitak-Setup-*.exe
+            dist/Alnitak-Setup-*.exe.sha256
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $files = Get-ChildItem dist/Alnitak-Setup-*.exe*
+          gh release upload $env:TAG $files.FullName --clobber --repo $env:GITHUB_REPOSITORY

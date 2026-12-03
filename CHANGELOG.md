@@ -6,7 +6,16 @@ how commands are understood.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+Alnitak is now a desktop app: a Windows installer that needs no Python, opened from the Start
+menu with a double click and configured from a Settings window instead of command-line flags.
+
 ### Added
+- Release workflow (`.github/workflows/release.yml`): when a release is published, GitHub builds
+  the installer on its own Windows machines, checks the frozen app (`Alnitak.exe --selftest`
+  imports everything it loads late), attaches the installer and its SHA-256 to the release and
+  signs a build provenance attestation (`gh attestation verify`).
 - Desktop app without a terminal: `alnitak-app` opens the HUD with no console window, using the
   settings saved in `config.json` (`startup` section). Only one copy runs at a time; if the voice
   packages are missing it still opens, says so and accepts typed commands. Startup errors are
@@ -141,7 +150,8 @@ Fixed and covered by regression tests in `tests/test_security.py`:
 - Web addresses are validated strictly; the search template can no longer read object attributes.
 - Data files are owner-only on Linux and macOS.
 
-[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/cr4ck3r-ssh/alnitak/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/cr4ck3r-ssh/alnitak/releases/tag/v0.6.0
