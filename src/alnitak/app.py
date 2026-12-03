@@ -104,7 +104,7 @@ def _quiet_streams() -> None:
     if sys.stderr is None:
         path = config.home_dir() / LOG_NAME
         config.write_private(path, "")
-        sys.stderr = open(path, "a", encoding="utf-8")
+        sys.stderr = open(path, "a", encoding="utf-8", buffering=1)  # line by line: survives a kill
 
 
 def _message(title: str, text: str, error: bool = False) -> None:

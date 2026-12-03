@@ -197,6 +197,35 @@ def _run_voice(cfg, args) -> int:
     return 0
 
 
+MODEL_SIZES = {"tiny": "75 MB", "base": "145 MB", "small": "485 MB", "medium": "1.5 GB"}
+
+
+def _preload_speech(voice_io, window, assistant, args) -> None:
+    """Load Whisper in the background so the first command does not freeze for minutes."""
+    transcriber = voice_io.transcriber
+    downloaded = []
+
+    def on_download() -> None:
+        downloaded.append(True)
+        window.post("state", "thinking")
+        window.post("text", t("model_downloading", assistant.lang,
+                              size=MODEL_SIZES.get(transcriber.model_size, "?")))
+
+    try:
+        transcriber.preload(on_download)
+    except Exception as exc:  # noqa: BLE001 - no internet, disk full...: keep typing working
+        import traceback
+
+        print(f"speech model: {exc!r}", file=sys.stderr)
+        traceback.print_exc()
+        window.post("state", "idle")
+        window.post("text", t("model_failed", assistant.lang, error=type(exc).__name__))
+        return
+    if downloaded:
+        window.post("state", "idle")
+        window.post("text", t("model_ready", assistant.lang, hotkey=args.key.upper()))
+
+
 def _run_hud(cfg, args, on_settings=None, notice=None) -> int:
     from . import hud as hud_module
 
@@ -239,6 +268,9 @@ def _run_hud(cfg, args, on_settings=None, notice=None) -> int:
     if callable(notice):
         notice = notice(assistant.lang)
     window.post("text", notice or banner(assistant.lang))
+    if voice_io is not None:
+        threading.Thread(target=_preload_speech, args=(voice_io, window, assistant, args),
+                         daemon=True).start()
     window.run()
     if listener is not None:
         listener.stop()

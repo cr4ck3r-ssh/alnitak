@@ -39,6 +39,16 @@ The assistant answers in the language of your last command. Type `help` (`ayuda`
 
 ## Install and run
 
+### Windows installer (no Python needed)
+
+Download `Alnitak-Setup-<version>.exe` from the [latest release](https://github.com/cr4ck3r-ssh/alnitak/releases/latest) and open it. It installs for your user only (no administrator rights) and adds Alnitak to the Start menu and, if you want, to the desktop. To remove it, use **Settings → Apps → Installed apps**. Your notes and settings in `%USERPROFILE%\.alnitak` are kept.
+
+- **"Windows protected your PC":** the installer is not signed with a paid certificate yet, so SmartScreen warns about it. Click **More info → Run anyway**.
+- **Check the download:** each release lists the installer's SHA-256. In Command Prompt, `certutil -hashfile Alnitak-Setup-<version>.exe SHA256` must print the same value.
+- **First use of the voice:** the speech model (145 MB by default) is downloaded once from Hugging Face; the window says so while it downloads. After that, speech recognition works offline.
+
+### From source
+
 ```bash
 git clone https://github.com/cr4ck3r-ssh/alnitak.git
 cd alnitak
@@ -59,7 +69,7 @@ python -m pip install -e ".[voice]"
 alnitak-app
 ```
 
-`alnitak-app` opens the HUD without a console window, so you can pin it to the taskbar or make a desktop shortcut to it (on Windows it is `alnitak-app.exe` in Python's `Scripts` folder). Click the gear (⚙) or press `Ctrl+,` to open **Settings**: language, push-to-talk and its key, reading replies aloud, speech recognition quality, the wake word, the local LLM and the opaque background. Settings are saved in `config.json` and the app restarts to apply them. The wake word stays off until you turn it on. Only one copy runs at a time. If the voice packages are missing, the app still opens and says so, and you can type. A Windows installer that needs no Python is planned.
+`alnitak-app` opens the HUD without a console window, so you can pin it to the taskbar or make a desktop shortcut to it (on Windows it is `alnitak-app.exe` in Python's `Scripts` folder). Click the gear (⚙) or press `Ctrl+,` to open **Settings**: language, push-to-talk and its key, reading replies aloud, speech recognition quality, the wake word, the local LLM and the opaque background. Settings are saved in `config.json` and the app restarts to apply them. The wake word stays off until you turn it on. Only one copy runs at a time. If the voice packages are missing, the app still opens and says so, and you can type.
 
 ## HUD (holographic window)
 
@@ -170,6 +180,15 @@ pytest
 ```
 
 Code layout: `intents.py` (language rules), `assistant.py` (actions), `platform_ops.py` (everything OS-specific), `i18n.py` (messages). To add a language, extend the word tables in `intents.py` and the messages in `i18n.py`.
+
+To build the Windows installer yourself (needs Inno Setup 6: `winget install JRSoftware.InnoSetup`):
+
+```powershell
+python -m pip install -e ".[voice]" pyinstaller
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+```
+
+It writes `dist\Alnitak-Setup-<version>.exe` and its `.sha256`.
 
 ## Roadmap
 

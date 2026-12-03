@@ -15,6 +15,18 @@ how commands are understood.
   reading replies aloud, speech recognition quality, wake word, local LLM and opaque background.
   Every value is validated before it is saved, and saving restarts the app.
 - Full Spanish README (`README.es.md`), linked from the top of the English one.
+- Windows installer: `packaging/build_windows.ps1` freezes the app with PyInstaller
+  (`Alnitak.exe`, no console) and wraps it with Inno Setup into `Alnitak-Setup-<version>.exe`
+  plus a `.sha256` file. It installs per user without administrator rights, adds Start menu and
+  optional desktop shortcuts and an uninstaller, and keeps `~/.alnitak` on uninstall.
+- App icon (`src/alnitak/assets`, drawn by `scripts/make_icon.py`), used by the window, the
+  taskbar and the installer. The borderless HUD now shows in the taskbar and in Alt+Tab.
+- The speech model loads in the background when the app starts. On the first run the HUD says
+  it is downloading (with its size) and when it is ready, instead of freezing on the first
+  command. A failed download is explained and typing keeps working.
+
+### Changed
+- Hugging Face telemetry is turned off for the one-time speech model download.
 
 ### Fixed
 - `config.json` with a wrong type for `apps` or `folders`, an unknown language or an invalid wake

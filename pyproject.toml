@@ -44,6 +44,9 @@ alnitak-app = "alnitak.app:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+alnitak = ["assets/*.ico", "assets/*.png"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
