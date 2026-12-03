@@ -8,6 +8,16 @@ how commands are understood.
 
 ## [0.8.0] - 2026-12-03
 
+### Security
+Audit of everything added in this version, before publishing it.
+- **A held key reopened the microphone after the 30-second cap**: Windows repeats "key down"
+  while a key is held, and each repeat started a new recording, so a stuck key recorded in
+  30-second pieces for ever. After the cap, recording now needs the key or button to come up.
+- **The release build ran third-party code with the right to publish.** pip packages and
+  PyInstaller hooks ran in jobs that could write the release and sign attestations. Building is
+  now read-only; a separate publish job checks every file's hash, attests and uploads, and runs
+  no third-party Python. A test enforces the split.
+
 ### Added
 - **Linux and macOS apps (experimental).** Each release now also carries
   `Alnitak-<version>-x86_64.AppImage` (Linux, glibc 2.39 or newer: Ubuntu 24.04, Debian 13,

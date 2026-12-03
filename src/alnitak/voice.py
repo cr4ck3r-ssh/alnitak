@@ -134,6 +134,7 @@ class PushTalk:
         self._recorder = recorder or Recorder()
         self._queue = queue.Queue()
         self._recording = False
+        self._expired = False  # the cap stopped it: wait for a real release before recording
         self._lock = threading.Lock()
         self._timer = None
         self.on_state = None  # optional callback: "listening" / "thinking"
@@ -144,7 +145,9 @@ class PushTalk:
 
     def begin(self) -> None:
         with self._lock:
-            if self._recording:
+            # A held key keeps sending "pressed" (auto-repeat): after the cap, those must not
+            # reopen the microphone until the key or button actually comes up.
+            if self._recording or self._expired:
                 return
             try:
                 self._recorder.start()
@@ -152,19 +155,27 @@ class PushTalk:
                 self._queue.put(exc)
                 return
             self._recording = True
-            self._timer = threading.Timer(MAX_RECORD_SECONDS, self.end)
+            self._timer = threading.Timer(MAX_RECORD_SECONDS, self._finish, args=(True,))
             self._timer.daemon = True
             self._timer.start()
         if self.on_state:
             self.on_state("listening")
 
     def end(self) -> None:
+        """The key or button was released."""
+        self._finish(False)
+
+    def _finish(self, expired: bool) -> None:
         with self._lock:
             if not self._recording:
+                if not expired:
+                    self._expired = False  # the release that re-arms after the cap
                 return
             self._recording = False
+            self._expired = expired
             if self._timer is not None:
-                self._timer.cancel()
+                if not expired:
+                    self._timer.cancel()
                 self._timer = None
             try:
                 audio = self._recorder.stop()

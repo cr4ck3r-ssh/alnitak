@@ -427,3 +427,58 @@ def test_v080_linux_selftest_runs_without_system_portaudio():
                / "release.yml").read_text(encoding="utf-8")
     assert release.index("apt-get remove -y -q libportaudio2") < release.index(
         "AppImage \\\n            --selftest")
+
+
+
+# ------------------------------------------------- audit of v0.8.0 (talk button, Linux, macOS)
+
+def test_v080_held_key_cannot_reopen_the_microphone_after_the_cap(monkeypatch):
+    """Windows repeats key-down while a key is held: after the 30 s cap those repeats reopened
+    the microphone again and again, so a stuck key recorded forever in 30 s pieces."""
+    import threading
+
+    from alnitak import voice
+
+    class Recorder:
+        level, starts = 0.0, 0
+
+        def start(self):
+            Recorder.starts += 1
+
+        def stop(self):
+            return [0.0]
+
+    monkeypatch.setattr(voice, "MAX_RECORD_SECONDS", 0.05)
+    talk = voice.PushTalk(Recorder())
+    stopped = threading.Event()
+    talk.on_state = lambda state: state == "thinking" and stopped.set()
+    talk.begin()
+    assert stopped.wait(2)
+    for _ in range(5):  # auto-repeat while the key is still down
+        talk.begin()
+    assert Recorder.starts == 1 and not talk.recording
+    talk.end()    # the key finally comes up
+    talk.begin()  # and a new press works again
+    assert Recorder.starts == 2 and talk.recording
+    talk.end()
+
+
+def test_v080_third_party_code_never_runs_with_release_rights():
+    """A compromised pip package or PyInstaller hook must not be able to write the release or
+    mint an attestation token: build jobs are read-only, the publish job installs nothing."""
+    from pathlib import Path
+
+    import yaml
+
+    workflow = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows"
+                               / "release.yml").read_text(encoding="utf-8"))
+    for name, job in workflow["jobs"].items():
+        scripts = " ".join(step.get("run", "") for step in job["steps"])
+        writes = [k for k, v in job.get("permissions", {}).items() if v == "write"]
+        runs_third_party = any(word in scripts for word in ("pip install", "packaging/build"))
+        if runs_third_party:
+            assert not writes, f"{name} builds with {writes}"
+        if writes:
+            assert not runs_third_party, name
+            assert not any("checkout" in step.get("uses", "") for step in job["steps"]), name
+            assert "sha256sum -c" in scripts, name

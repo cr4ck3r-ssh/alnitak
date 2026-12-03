@@ -26,7 +26,7 @@ Changelog = "https://github.com/cr4ck3r-ssh/alnitak/blob/main/CHANGELOG.md"
 Security = "https://github.com/cr4ck3r-ssh/alnitak/security/policy"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff>=0.4"]
+dev = ["pytest>=7", "ruff>=0.4", "pyyaml>=6"]  # pyyaml: tests read the release workflow
 voice = [
     "sounddevice>=0.4",
     "numpy",
