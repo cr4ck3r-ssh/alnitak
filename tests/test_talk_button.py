@@ -2,7 +2,6 @@
 
 import threading
 
-import numpy as np
 import pytest
 
 from alnitak import cli, voice
@@ -18,7 +17,7 @@ class FakeRecorder:
         self.started += 1
 
     def stop(self):
-        return np.ones(16000, dtype="float32")
+        return [0.5] * 16000  # stands in for the audio array; CI has no numpy
 
 
 def test_hold_records_once_and_delivers_audio():
